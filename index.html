@@ -438,9 +438,10 @@
     <div class="row"><label for="labelFace">On the</label><select id="labelFace" class="wide"><option value="top">Top or lid</option><option value="front" selected>Front</option><option value="back">Back</option><option value="left">Left</option><option value="right">Right</option><option value="bottom">Bottom</option></select></div>
     <div class="row"><label for="labelPos">Position</label><select id="labelPos" class="wide"><option value="mid">Centre</option><option value="top">Near the top</option><option value="bot" selected>Near the bottom</option></select></div>
     <div class="row"><label for="labelFont">Lettering</label><select id="labelFont" class="wide"><option value="sans">Plain</option><option value="serif">Serif</option><option value="bold" selected>Bold</option><option value="script">Script</option></select></div>
+    <div class="row"><label for="labelMode">Make it</label><select id="labelMode" class="wide"><option value="eng" selected>Engraved</option><option value="cut">Cut through (stencil)</option></select></div>
     <div class="row"><label for="labelSize">Letter height</label><input id="labelSize" type="number" value="10" min="3" step="0.5"><span class="unit">mm</span></div>
     <div class="checks" style="grid-template-columns:1fr"><label><input type="checkbox" id="labelClear" checked> Clear the pattern behind it</label></div>
-    <div class="hint">Engraved (blue layer) on the outside of the panel, in any output mode. Long text is made smaller to fit.</div>
+    <div class="hint">Engraved lettering goes on the blue layer. Cut-through lettering gets small bridges across the middles of letters like O, A and B so they stay in place, or pick a stencil font, which has its bridges designed in. Long text is made smaller to fit.</div>
   </div>
 
   <h2>Dividers</h2>
@@ -592,7 +593,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const DEFAULTS = {};
-const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge","customCol","customTex","qrText","labelText","labelFace","labelPos","labelFont","labelSize"];
+const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge","customCol","customTex","qrText","labelText","labelFace","labelPos","labelFont","labelSize","labelMode"];
 const VIEWCHECKS = ["showGrid","showDims","spin","lantern","lanWalls","flicker"];
 const CHECKS = ["engLabels","fitTest","engInv","imgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge","fitRep","labelOn","labelClear"];
 let lidMode = "closed", dotMode = "fixed", dimMode = "int";
@@ -615,7 +616,7 @@ function getP() {
     inc: { front: $("incF").checked, back: $("incBk").checked, left: $("incL").checked, right: $("incR").checked, bottom: $("incB").checked, top: true },
     onF: $("fF").checked, onBk: $("fBk").checked, onL: $("fL").checked, onR: $("fR").checked, onT: $("fT").checked, onB: $("fB").checked,
     divX: Math.min(12, Math.max(0, Math.round(n("divX")))), divZ: Math.min(12, Math.max(0, Math.round(n("divZ")))), divH: Math.min(100, Math.max(20, n("divH"))),
-    label: $("labelOn").checked && $("labelText").value.trim() ? { text: $("labelText").value.trim(), face: $("labelFace").value, pos: $("labelPos").value, font: $("labelFont").value, size: Math.max(3, n("labelSize")), clear: $("labelClear").checked } : null,
+    label: $("labelOn").checked && $("labelText").value.trim() ? { text: $("labelText").value.trim(), face: $("labelFace").value, pos: $("labelPos").value, font: $("labelFont").value, size: Math.max(3, n("labelSize")), clear: $("labelClear").checked, cut: $("labelMode").value === "cut" } : null,
     lidOv: Math.max(0, n("lidOv")), engLabels: $("engLabels").checked, fitTest: $("fitTest").checked,
     notchD: Math.max(0, n("notchD")), knobD: Math.max(0, n("knobD")), cableD: Math.max(0, n("cableD")), baseD: Math.max(0, n("baseD")),
     spacing: Math.max(0, n("spacing")), labels: $("labels").checked, bedW: Math.max(50, n("bedW")), bedH: Math.max(50, n("bedH")),
@@ -1999,12 +2000,12 @@ Object.assign(TILE, {
     const { Q, P } = ctx, txt = (P.text || "").trim(); if (!txt) return [];
     const h = Math.max(0.3, Math.min(Q.w, Q.h) / 260), nx = Math.ceil(Q.w / h), ny = Math.ceil(Q.h / h);
     const cv = document.createElement("canvas"); cv.width = nx; cv.height = ny; const g = cv.getContext("2d");
-    const lines = txt.split(/\\n|\n/), fam = { sans: "Arial, Helvetica, sans-serif", serif: "Georgia, 'Times New Roman', serif", bold: "'Arial Black', Impact, sans-serif", script: "'Brush Script MT', 'Segoe Script', cursive" }[P.font] || "sans-serif";
+    const lines = txt.split(/\\n|\n/);
     let size = ny / lines.length * 0.85;
-    g.font = `${P.font === "bold" ? 900 : 700} ${size}px ${fam}`;
+    g.font = fontCss(P.font, size);
     const widest = Math.max(...lines.map(l => g.measureText(l).width));
     if (widest > nx * 0.94) size *= nx * 0.94 / widest;
-    g.font = `${P.font === "bold" ? 900 : 700} ${size}px ${fam}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000";
+    g.font = fontCss(P.font, size); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000";
     lines.forEach((l, i) => g.fillText(l, nx / 2, ny / 2 + (i - (lines.length - 1) / 2) * size * 1.05));
     const d = g.getImageData(0, 0, nx, ny).data, mask = new Uint8Array(nx * ny);
     for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) mask[j * nx + i] = d[(j * nx + i) * 4 + 3] > 127 ? 1 : 0;
@@ -3243,22 +3244,64 @@ function tileHoles(R, P, idx, def) {
   return out;
 }
 
+// ---- fonts for text, labels: built-in system fonts, Google fonts (loaded when first chosen) and true stencil fonts
+const FONTS = {
+  bold: { name: "Heavy (system)", fam: "'Arial Black', Impact, sans-serif", wt: 900 },
+  sans: { name: "Sans (system)", fam: "Arial, Helvetica, sans-serif", wt: 700 },
+  serif: { name: "Serif (system)", fam: "Georgia, 'Times New Roman', serif", wt: 700 },
+  script: { name: "Script (system)", fam: "'Brush Script MT', 'Segoe Script', cursive", wt: 700 },
+  bebas: { g: "Bebas Neue", wt: 400 }, anton: { g: "Anton", wt: 400 }, oswald: { g: "Oswald", wt: 700 },
+  montserrat: { g: "Montserrat", wt: 800 }, poppins: { g: "Poppins", wt: 700 }, robotoSlab: { g: "Roboto Slab", wt: 800 },
+  playfair: { g: "Playfair Display", wt: 800 }, cinzel: { g: "Cinzel", wt: 700 }, abril: { g: "Abril Fatface", wt: 400 },
+  lobster: { g: "Lobster", wt: 400 }, pacifico: { g: "Pacifico", wt: 400 }, dancing: { g: "Dancing Script", wt: 700 },
+  greatVibes: { g: "Great Vibes", wt: 400 }, caveat: { g: "Caveat", wt: 700 }, marker: { g: "Permanent Marker", wt: 400 },
+  bangers: { g: "Bangers", wt: 400 }, righteous: { g: "Righteous", wt: 400 }, fredoka: { g: "Fredoka", wt: 700 },
+  orbitron: { g: "Orbitron", wt: 800 }, pressStart: { g: "Press Start 2P", wt: 400 }, fraktur: { g: "UnifrakturMaguntia", wt: 400 },
+  // stencil fonts: the letters already have their bridges drawn in
+  stAllerta: { g: "Allerta Stencil", wt: 400, st: true }, stStardos: { g: "Stardos Stencil", wt: 700, st: true },
+  stSaira: { g: "Saira Stencil One", wt: 400, st: true }, stShoulders: { g: "Big Shoulders Stencil Display", wt: 800, st: true },
+  stBlackOps: { g: "Black Ops One", wt: 400, st: true }
+};
+const FONTSTATE = {};
+function fontCss(key, px) {
+  const F = FONTS[key] || FONTS.bold;
+  if (F.g && FONTSTATE[key] !== "ok") fontLoad(key);
+  return `${F.wt} ${px}px ${F.g ? `"${F.g}", 'Arial Black', sans-serif` : F.fam}`;
+}
+function fontLoad(key) {
+  const F = FONTS[key]; if (!F || !F.g || FONTSTATE[key]) return;
+  FONTSTATE[key] = "loading";
+  const l = document.createElement("link"); l.rel = "stylesheet";
+  l.href = `https://fonts.googleapis.com/css2?family=${F.g.replace(/ /g, "+")}${F.wt !== 400 ? `:wght@${F.wt}` : ""}&display=block`;
+  document.head.appendChild(l);
+  const done = ok => { FONTSTATE[key] = ok ? "ok" : "failed"; if (ok) { try { regenerate(); updatePatButton(); } catch (e) {} } else toast(`Could not load the font ${F.g}; using a system font`); };
+  l.onload = () => document.fonts.load(`${F.wt} 40px "${F.g}"`).then(r => done(r.length > 0)).catch(() => done(false));
+  l.onerror = () => done(false);
+}
+function fontOptions(sel, val) {
+  const grp = (label, keys) => `<optgroup label="${label}">` + keys.map(k => `<option value="${k}">${FONTS[k].name || FONTS[k].g}</option>`).join("") + "</optgroup>";
+  const ks = Object.keys(FONTS);
+  sel.innerHTML = grp("On this computer", ks.filter(k => !FONTS[k].g)) + grp("Google fonts", ks.filter(k => FONTS[k].g && !FONTS[k].st)) + grp("Stencil fonts", ks.filter(k => FONTS[k].st));
+  sel.value = val;
+}
 /* ---------- engraved name or label ---------- */
-function textPolys(text, font, hMM) {
-  const h = Math.max(0.04, hMM / 110), fam = { sans: "Arial, Helvetica, sans-serif", serif: "Georgia, 'Times New Roman', serif", bold: "'Arial Black', Impact, sans-serif", script: "'Brush Script MT', 'Segoe Script', cursive" }[font] || "sans-serif";
-  const cv = document.createElement("canvas"), g = cv.getContext("2d"), px = hMM / h, wt = font === "bold" ? 900 : 700;
-  g.font = `${wt} ${px}px ${fam}`;
+function textPolys(text, font, hMM, bridgeMM = 0) {
+  const h = Math.max(0.04, hMM / 110);
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), px = hMM / h;
+  g.font = fontCss(font, px);
   const tw = Math.ceil(g.measureText(text).width) + 8, th = Math.ceil(px * 1.5) + 8;
   cv.width = tw; cv.height = th;
-  g.font = `${wt} ${px}px ${fam}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000"; g.fillText(text, tw / 2, th / 2);
+  g.font = fontCss(font, px); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000"; g.fillText(text, tw / 2, th / 2);
   const d = g.getImageData(0, 0, tw, th).data, mask = new Uint8Array(tw * th);
   for (let j = 1; j < th - 1; j++) for (let i = 1; i < tw - 1; i++) mask[j * tw + i] = d[(j * tw + i) * 4 + 3] > 127 ? 1 : 0;
+  // cut through: bridge the middles of letters such as O, A and B so they stay in the panel
+  if (bridgeMM > 0) bridgeIslands(mask, tw, th, bridgeMM / h);
   return maskToPolys(mask, tw, th, -tw * h / 2, -th * h / 2, h, h * 0.35).filter(p => Math.abs(area(p)) > h * h * 4);
 }
 function addLabel(f, P, Pf, flip, t) {
   const L = P.label, m = f.patInset || t, e = f.edges, ins = k => m + (e[k] && e[k].recessed ? t : 0);
   const x0 = ins(3), y0 = ins(0), rw = f.w - x0 - ins(1), rh = f.h - y0 - ins(2), fr = Math.max(Pf.frame || 0, 1);
-  let size = Math.min(L.size, rh * 0.5), polys = textPolys(L.text, L.font, size);
+  let size = Math.min(L.size, rh * 0.5), polys = textPolys(L.text, L.font, size, L.cut ? Math.max(0.8, (Pf.wall || 2) * 0.6) : 0);
   if (!polys.length) return;
   const bb = ps => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; ps.forEach(p => p.forEach(([x, y]) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); })); return [a, b, c, d]; };
   let [ax, ay, bx, by] = bb(polys);
@@ -3268,7 +3311,11 @@ function addLabel(f, P, Pf, flip, t) {
   const cy = (L.pos === "top" ? y0 + fr + hh * 0.9 : L.pos === "bot" ? y0 + rh - fr - hh * 0.9 : y0 + rh / 2) - (ay + by) / 2;
   // drawn as seen from outside; mirrored like the pattern on panels that are laid out inside-up
   polys = polys.map(p => p.map(([x, y]) => [flip ? f.w - (x + cx) : x + cx, y + cy]));
-  f.label = polys.map(p => polyCmds(p, 0)); f.labelPts = polys;
+  if (L.cut) {
+    // stencil: the letters are cut holes, put with the structural holes so they are always cut
+    let cutP = polys; if (P.kerf) cutP = cutP.map(p => offsetPoly(simplify(p), -P.kerf / 2) || p);
+    const st = f.structural || 0; f.holes.splice(st, 0, ...cutP.map(p => polyCmds(p, 0))); f.structural = st + cutP.length;
+  } else { f.label = polys.map(p => polyCmds(p, 0)); f.labelPts = polys; }
   if (L.clear) {
     const [px0, py0, px1, py1] = bb(polys), g = Math.max(Pf.wall || 2, size * 0.35);
     const st = f.structural || 0;
@@ -4744,6 +4791,7 @@ $("picker").addEventListener("click", e => { if (e.target === $("picker")) close
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
 $("pkSearch").addEventListener("input", () => { pkCat = "All"; renderPicker(); });
 
+fontOptions($("font"), "bold"); fontOptions($("labelFont"), "bold");
 try { load(JSON.parse(localStorage.getItem("boxgen-voronoi") || "null")); } catch (e) {}
 init3D();
 applyMaterial();
