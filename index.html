@@ -154,6 +154,15 @@
   .lp-row input[type=number] { width:100%; height:26px; background:rgba(0,0,0,.35); color:#fff; border-color:rgba(255,194,122,.35); font:12px var(--mono); text-align:right; }
   .lp-sw { display:flex; align-items:center; gap:8px; margin:8px 0 2px; cursor:pointer; }
   .lanpanel input[type=checkbox]:checked { background:linear-gradient(135deg,#ffc27a,#e08a2e); }
+  .scalerow { margin-top:-2px; }
+  .scalerow input[type=range] { width:100%; accent-color:#38bdf8; height:18px; }
+  .readout { font:11.5px var(--mono); color:#9cc4ee; background:rgba(56,189,248,.07); border:1px dashed rgba(56,189,248,.3); border-radius:8px; padding:6px 9px; margin:6px 0; line-height:1.5; }
+  .readout:empty { display:none; }
+  .thinwarn { font-size:12px; border-radius:8px; padding:6px 9px; margin:6px 0; line-height:1.45; }
+  .thinwarn:empty { display:none; }
+  .thinwarn.bad { background:rgba(239,68,68,.14); border:1px solid rgba(239,68,68,.45); color:#ffb4b4; }
+  .thinwarn.ok { background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.35); color:#a7f3c4; }
+  .thinwarn.busy { color:var(--dmuted); }
   [hidden] { display:none !important; }
   @media (max-width:820px){ .app{grid-template-columns:1fr; height:auto;} aside{border-right:0;} .stage{height:70vh;} }
 </style>
@@ -278,7 +287,13 @@
       <option value="gradient">Gradient (dense at bottom)</option>
       <option value="radial">Radial (dense in the middle)</option>
     </select></div>
+  <div class="row" data-show="voronoi delaunay circles slots waves maze tile"><label for="cellMode">Size by</label>
+    <select id="cellMode" class="wide"><option value="mm" selected>Size in mm</option><option value="n">Repeats across front</option></select></div>
+  <div class="row" id="repNRow" data-show="voronoi delaunay circles slots waves maze tile"><label for="repN">Repeats across</label><input id="repN" type="number" value="8" min="1" max="200" step="1"><span class="unit">across</span></div>
   <div class="row" data-show="voronoi delaunay circles slots waves maze tile"><label for="cell" id="cellLabel">Cell size</label><input id="cell" type="number" value="14" min="2" step="0.5"><span class="unit">mm</span></div>
+  <div class="row scalerow" data-show="voronoi delaunay circles slots waves maze tile"><input id="cellRange" type="range" min="2" max="60" step="0.5" value="14" aria-label="Pattern scale slider"></div>
+  <div class="checks" style="grid-template-columns:1fr" data-show="voronoi delaunay circles slots waves maze tile" id="fitRow"><label><input type="checkbox" id="fitRep"> Fit whole repeats to each panel</label></div>
+  <div class="readout" id="patRead" data-show="voronoi delaunay circles slots waves maze tile"></div>
   <div class="row" data-show="slots"><label for="slotlen">Slot length</label><input id="slotlen" type="number" value="30" min="2" step="1"><span class="unit">mm</span></div>
   <div class="row" data-show="slots waves"><label for="orient">Direction</label>
     <select id="orient" class="wide"><option value="h" selected>Horizontal</option><option value="v">Vertical</option></select></div>
@@ -324,6 +339,8 @@
   <div class="hint" id="patHint"></div>
   <div id="commonPat">
     <div class="row"><label for="wall">Wall thickness</label><input id="wall" type="number" value="2.5" min="0.3" step="0.1"><span class="unit">mm</span></div>
+    <div class="row"><label for="minBridge">Warn if bridges under</label><input id="minBridge" type="number" value="2" min="0" step="0.25"><span class="unit">mm</span></div>
+    <div class="thinwarn" id="thinWarn"></div>
     <div class="row"><label for="frame">Frame width</label><input id="frame" type="number" value="5" min="0" step="0.5"><span class="unit">mm</span></div>
     <div class="row"><label for="radius">Corner radius</label><input id="radius" type="number" value="1.5" min="0" step="0.1"><span class="unit">mm</span></div>
     <div class="checks">
@@ -472,9 +489,9 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const DEFAULTS = {};
-const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt"];
+const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge"];
 const VIEWCHECKS = ["showGrid","showDims","spin","lantern","lanWalls","flicker"];
-const CHECKS = ["engLabels","fitTest","engInv","imgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge"];
+const CHECKS = ["engLabels","fitTest","engInv","imgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge","fitRep"];
 let lidMode = "closed", dotMode = "fixed", dimMode = "int";
 FIELDS.forEach(f => DEFAULTS[f] = $(f).value);
 CHECKS.forEach(f => DEFAULTS[f] = $(f).checked);
@@ -513,6 +530,9 @@ function getP() {
   if (dimMode === "ext") {
     P.W = Math.max(5, P.W - P.addW); P.D = Math.max(5, P.D - P.addD); P.H = Math.max(5, P.H - P.addH);
   }
+  // pattern size: either typed in mm, or worked out from how many repeats should fit across the front
+  P.cellMode = $("cellMode").value; P.repN = Math.max(1, Math.round(n("repN"))); P.fitRep = $("fitRep").checked;
+  if (P.cellMode === "n") P.cell = Math.max(1, (P.W - 2 * P.frame + P.wall) / P.repN);
   return P;
 }
 const HIST = { list: [], pos: -1, busy: false };
@@ -1100,6 +1120,41 @@ function patternHoles(R0, P, idx) {
     out.push(h.map(k => k[0] === "Z" ? k : [k[0], ...k.slice(1).map((v, i) => i % 2 ? y + (v - y) * sc : x + (v - x) * sc)]));
   }
   return out;
+}
+// ---- fitting whole repeats: try slightly different scales and keep the one with the most even border
+// and the fewest part-cut shapes along the edges
+function fittable(P) {
+  if (["none", "sunburst", "hilbert", "greekKey"].includes(P.pat)) return false;
+  if ((P.pat === "voronoi" || P.pat === "delaunay") && ["random", "gradient", "radial"].includes(P.layout)) return false;
+  const d = TILE[P.pat];
+  return !(d && (d.cat === "Image & Text" || d.cat === "Plain" || d.raw));
+}
+function holeInfo(h) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const pts = [];
+  h.forEach(k => { if (k[0] === "Z") return; const x = k[k.length - 2], y = k[k.length - 1]; pts.push([x, y]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; });
+  return { x0, y0, x1, y1, a: Math.abs(area(pts)) };
+}
+function fitScore(holes, R, cell, f) {
+  if (!holes.length) return 1e9;
+  const inf = holes.map(holeInfo);
+  const gL = Math.min(...inf.map(i => i.x0)) - R.x, gR = R.x + R.w - Math.max(...inf.map(i => i.x1));
+  const gT = Math.min(...inf.map(i => i.y0)) - R.y, gB = R.y + R.h - Math.max(...inf.map(i => i.y1));
+  const as = inf.map(i => i.a).sort((a, b) => a - b), med = as[as.length >> 1] || 1;
+  const part = inf.reduce((s, i) => s + (i.a < 0.9 * med ? 1 - i.a / med : 0), 0) / inf.length;
+  return (Math.abs(gL - gR) + Math.abs(gT - gB)) / cell + 2.5 * part + 0.35 * Math.abs(f - 1) / 0.12;
+}
+function fittedHoles(R0, P, idx) {
+  if (!P.fitRep || !fittable(P)) return { holes: patternHoles(R0, P, idx), cell: P.cell };
+  const t0 = performance.now(), base = patternHoles(R0, P, idx), g = performance.now() - t0;
+  if (g > 90) return { holes: base, cell: P.cell };
+  let best = { holes: base, cell: P.cell, s: fitScore(base, R0, P.cell, 1) };
+  const try1 = f => { const Pc = Object.assign({}, P, { cell: P.cell * f }), hs = patternHoles(R0, Pc, idx), sc = fitScore(hs, R0, Pc.cell, f); if (sc < best.s - 1e-9) best = { holes: hs, cell: Pc.cell, s: sc, f }; };
+  // about a quarter of a second per panel at most: fewer, wider steps for slow patterns
+  const nC = Math.max(6, Math.min(24, Math.floor(250 / Math.max(1, g)))), step = 0.24 / nC;
+  for (let j = 0; j <= nC; j++) { const f = 0.88 + j * step; if (Math.abs(f - 1) > 1e-6) try1(f); }
+  // polish around the winner
+  if (best.f) { const f0 = best.f; [-step / 2, step / 2].forEach(d => try1(f0 + d)); }
+  return best;
 }
 function patternHolesRaw(R0, P, idx) {
   const ins = P.frame - P.wall / 2;
@@ -2731,7 +2786,8 @@ function buildFaces(P, PF) {
       // every edge keeps the same solid border: thickness + frame, measured from where the edge really is
       const m = f.patInset || t, e = f.edges, ins = k => m + (e[k] && e[k].recessed ? t : 0);
       const x0 = ins(3), y0 = ins(0), rw = f.w - x0 - ins(1), rh = f.h - y0 - ins(2);
-      let hs = patternHoles({ x: flip ? f.w - x0 - rw : x0, y: y0, w: rw, h: rh }, Pf, f.seedIdx ?? i);
+      const fh = fittedHoles({ x: flip ? f.w - x0 - rw : x0, y: y0, w: rw, h: rh }, Pf, f.seedIdx ?? i);
+      let hs = fh.holes; f.cellUsed = fh.cell; f.cellSet = Pf.cell; f.patBox = { x: x0, y: y0, w: rw, h: rh }; f.patFrame = Pf.frame; f.patWall = Pf.wall; f.patFit = Pf.fitRep && fittable(Pf);
       // area inside the frame, used when the engraving is inverted
       const fr = Math.max(0, Pf.frame);
       if (rw - 2 * fr > 1 && rh - 2 * fr > 1) f.engArea = polyCmds([[x0 + fr, y0 + fr], [x0 + rw - fr, y0 + fr], [x0 + rw - fr, y0 + rh - fr], [x0 + fr, y0 + rh - fr]], 0);
@@ -2831,6 +2887,7 @@ function buildSVG(G, P, exportMode) {
     if (!cut && pat.length) s += P.output === "engrave"
       ? `<path d="${dd(P.engInv && f.engArea ? [f.engArea].concat(pat) : pat)}" fill="#1f6fd1" fill-opacity="0.55" fill-rule="evenodd"/>`
       : `<path d="${dd(pat)}" fill="none" stroke="#1f6fd1" stroke-width="0.25" vector-effect="non-scaling-stroke"/>`;
+    if (f.thin && f.thin.length) f.thin.forEach(([x, y]) => { const X = f.ox + m + (f.flip ? f.w - x : x), Y = f.oy + m + y; s += `<circle cx="${f3(X)}" cy="${f3(Y)}" r="1.8" fill="rgba(239,68,68,.25)" stroke="#ef4444" stroke-width="0.45"/>`; });
     if (P.engLabels) s += partLabel(f, m, P, false);
     if (P.labels) {
       const fs = Math.max(3, Math.min(f.w, f.h) / 9);
@@ -3209,7 +3266,7 @@ function update3D(G, P) {
 /* ---------- UI ---------- */
 let G = null, timer = null;
 // pattern settings can differ per panel: these controls belong to the pattern
-const PATFIELDS = ["glyphs", "pat", "layout", "cell", "jitter", "relax", "seed", "minarea", "order", "wall", "frame", "radius", "dots", "dotd", "dotmin", "dotmax", "dotedge", "slotlen", "orient", "amp", "wavelen", "rays", "hub", "rot", "text", "font", "imgInv", "imgThr", "imgFit", "fade", "fadeamt"];
+const PATFIELDS = ["glyphs", "pat", "layout", "cellMode", "repN", "fitRep", "cell", "jitter", "relax", "seed", "minarea", "order", "wall", "frame", "radius", "dots", "dotd", "dotmin", "dotmax", "dotedge", "slotlen", "orient", "amp", "wavelen", "rays", "hub", "rot", "text", "font", "imgInv", "imgThr", "imgFit", "fade", "fadeamt"];
 const PANELS = ["front", "back", "left", "right", "top", "bottom"];
 let editing = "all", editDirty = false, patAll = null, overrides = {};
 function snapPat() {
@@ -3291,11 +3348,89 @@ function regenerate() {
   $("estimate").innerHTML = `About <b>${mins} min ${sec} s</b> of cutting (${(cut / 1000).toFixed(1)} m of cut lines × ${ps} pass${ps > 1 ? "es" : ""}, plus 15% for moves).<br>Material: parts use about <b>${(partsArea * 1e4).toFixed(0)} cm²</b>; the layout needs ${G.sheets > 1 ? `${G.sheets} sheets of ${P.bedW} × ${P.bedH} mm` : `a sheet of ${Math.ceil(G.sheetW + 4)} × ${Math.ceil(G.sheetH + 4)} mm`}${price > 0 ? ` – about <b>${(sheetArea * price).toFixed(2)}</b> at your price per m²` : ""}.`;
   $("stats").innerHTML = [`<b>${G.faces.length}</b> parts`, `<b>${holes}</b> holes`, G.sheets > 1 ? `<b>${G.sheets}</b> sheets` : `sheet <b>${Math.ceil(G.sheetW)} × ${Math.ceil(G.sheetH)}</b> mm`, `cut <b>${(cut / 1000).toFixed(2)}</b> m`, `inside <b>${f3(P.W)} × ${f3(P.D)} × ${f3(P.H)}</b>`, `outside <b>${f3(P.W + P.addW)} × ${f3(P.D + P.addD)} × ${f3(P.H + P.addH)}</b>`].map(x => `<span class="chip">${x}</span>`).join("");
   syncPreset();
+  patReadout(G, P);
+  startThinCheck(G);
   $("dimHint").textContent = P.dimMode === "ext"
     ? `Outside sizes of the finished box${P.lid === "lid" ? ", including the lid" : ""}. Inside space: ${f3(P.W)} × ${f3(P.D)} × ${f3(P.H)} mm (W × D × H).`
     : `Inside space of the box. Outside size: ${f3(P.W + P.addW)} × ${f3(P.D + P.addD)} × ${f3(P.H + P.addH)} mm (W × D × H)${P.lid === "lid" ? ", including the lid" : ""}.`;
   save();
 }
+// ---- pattern size readout: repeats on the front, open area, fitted size
+function patReadout(G, P) {
+  const isN = P.cellMode === "n";
+  $("repNRow").hidden = $("repNRow").hidden || !isN;
+  $("cell").disabled = isN; $("cellRange").disabled = isN;
+  if (isN) $("cell").value = Math.round(P.cell * 100) / 100;
+  $("cellRange").max = Math.max(60, Math.ceil(parseFloat($("cell").value) * 1.5) || 60);
+  $("cellRange").value = $("cell").value;
+  $("fitRow").style.opacity = fittable(P) ? 1 : 0.4; $("fitRep").disabled = !fittable(P);
+  const f = G.faces.find(x => x.kind === "front" && x.patBox) || G.faces.find(x => x.patBox);
+  if (!f || P.pat === "none") { $("patRead").textContent = ""; return; }
+  const ins = f.patFrame - f.patWall / 2, w = f.patBox.w - 2 * ins, h = f.patBox.h - 2 * ins, c = f.cellUsed || P.cell;
+  const pat = f.holes.slice(f.structural || 0), open = pat.reduce((a, hh) => a + holeInfo(hh).a, 0) / (f.w * f.h) * 100;
+  const r = v => f.patFit ? Math.round(v) : Math.round(v * 10) / 10;
+  let txt = `≈ ${r(w / c)} × ${r(h / c)} repeats on the ${f.name.toLowerCase()}<br>${open.toFixed(0)}% of the panel is open`;
+  if (f.patFit && Math.abs(c - f.cellSet) > 0.005) txt += `<br>fitted to ${c.toFixed(2)} mm (${c > f.cellSet ? "+" : ""}${((c / f.cellSet - 1) * 100).toFixed(1)}%)`;
+  $("patRead").innerHTML = txt;
+}
+// ---- thin-bridge check: draw each panel into a bitmap, measure how far every solid pixel is from an edge,
+// and flag the middle of any bridge thinner than the limit; also flag tiny holes
+let thinToken = 0;
+function startThinCheck(G0) {
+  const tok = ++thinToken, lim = Math.max(0, parseFloat($("minBridge").value) || 0), el = $("thinWarn");
+  G0.faces.forEach(f => f.thin = null);
+  if (!lim) { el.className = "thinwarn"; el.textContent = ""; return; }
+  const faces = G0.faces.filter(f => f.patBox && f.holes.length > (f.structural || 0));
+  if (!faces.length) { el.className = "thinwarn"; el.textContent = ""; return; }
+  el.className = "thinwarn busy"; el.textContent = "Checking for thin bridges…";
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+  let k = 0;
+  const step = () => {
+    if (tok !== thinToken) return;
+    if (k < faces.length) { faces[k].thin = thinSpots(faces[k], lim, cv, cx); k++; setTimeout(step, 0); return; }
+    const bad = faces.filter(f => f.thin.length);
+    if (bad.length) {
+      const ws = bad.flatMap(f => f.thin.map(q => q[2])).filter(w => w > 0), tiny = bad.some(f => f.thin.some(q => !q[2]));
+      el.className = "thinwarn bad";
+      el.innerHTML = `⚠ Fragile spots on the ${bad.map(f => f.name.toLowerCase()).join(", ")}, marked in red on the cut layout.` +
+        (ws.length ? ` Thinnest bridge about <b>${Math.max(0.1, Math.min(...ws)).toFixed(1)} mm</b>.` : "") + (tiny ? " Some holes are under 1 mm." : "") +
+        ` Try a thicker wall, a bigger pattern scale or fitting whole repeats.`;
+    } else { el.className = "thinwarn ok"; el.textContent = `✓ No bridges thinner than ${lim} mm and no tiny holes.`; }
+    if (G0 === G) $("view2d").innerHTML = buildSVG(G, getP(), false);
+  };
+  setTimeout(step, 30);
+}
+function thinSpots(f, lim, cv, cx) {
+  const px = Math.max(0.08, Math.sqrt(f.w * f.h / 700000)), pad = 2;
+  const W = Math.ceil(f.w / px) + 2 * pad, H = Math.ceil(f.h / px) + 2 * pad;
+  cv.width = W; cv.height = H;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H);
+  cx.setTransform(1 / px, 0, 0, 1 / px, pad, pad);
+  cx.fillStyle = "#000"; cx.fill(new Path2D(cmdsToD(f.outline, 0, 0) + f.holes.map(h => cmdsToD(h, 0, 0)).join("")), "evenodd");
+  const a = cx.getImageData(0, 0, W, H).data, N = W * H, d = new Int32Array(N), BIG = 1 << 28;
+  for (let i = 0; i < N; i++) d[i] = a[i * 4 + 3] > 127 ? BIG : 0;
+  // chamfer distance transform (3 for a side step, 4 for a diagonal)
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!d[i]) continue; let v = d[i]; v = Math.min(v, d[i - 1] + 3, d[i - W] + 3, d[i - W - 1] + 4, d[i - W + 1] + 4); d[i] = v; }
+  for (let y = H - 2; y > 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; if (!d[i]) continue; let v = d[i]; v = Math.min(v, d[i + 1] + 3, d[i + W] + 3, d[i + W + 1] + 4, d[i + W - 1] + 4); d[i] = v; }
+  // a ridge pixel is at least as far from an edge as all its neighbours: the middle line of a bridge
+  const dLim = lim / 2 / px * 3, B = f.patBox, bx0 = Math.floor(B.x / px) + pad, bx1 = Math.ceil((B.x + B.w) / px) + pad, by0 = Math.floor(B.y / px) + pad, by1 = Math.ceil((B.y + B.h) / px) + pad;
+  const cell = Math.max(3, lim * 1.5), buckets = new Map();
+  for (let y = Math.max(1, by0); y < Math.min(H - 1, by1); y++) for (let x = Math.max(1, bx0); x < Math.min(W - 1, bx1); x++) {
+    const i = y * W + x, v = d[i];
+    if (!v || v >= dLim || v < 3) continue;
+    if (v < d[i - 1] || v < d[i + 1] || v < d[i - W] || v < d[i + W] || v < d[i - W - 1] || v < d[i - W + 1] || v < d[i + W - 1] || v < d[i + W + 1]) continue;
+    const X = (x - pad + 0.5) * px, Y = (y - pad + 0.5) * px, key = Math.floor(X / cell) + "," + Math.floor(Y / cell);
+    if (!buckets.has(key)) buckets.set(key, [X, Y, v / 3 * px * 2]);
+  }
+  const out = [...buckets.values()];
+  // tiny holes
+  const minHole = 1;
+  f.holes.slice(f.structural || 0).forEach(h => { const q = holeInfo(h); if (Math.min(q.x1 - q.x0, q.y1 - q.y0) < minHole) out.push([(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, 0]); });
+  return out;
+}
+// slider and number box move together
+$("cellRange").addEventListener("input", () => { $("cell").value = $("cellRange").value; });
+$("cell").addEventListener("input", () => { const v = parseFloat($("cell").value); if (isFinite(v)) { if (v > +$("cellRange").max) $("cellRange").max = Math.ceil(v * 1.5); $("cellRange").value = v; } });
 const schedule = () => { if (editing !== "all") editDirty = true; clearTimeout(timer); timer = setTimeout(regenerate, 120); };
 $("editPanel").addEventListener("change", () => switchPanel($("editPanel").value));
 $("panelReset").addEventListener("click", () => { delete overrides[editing]; editDirty = false; writePat(patAll); updatePatButton(); regenerate(); });
