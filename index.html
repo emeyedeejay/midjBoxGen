@@ -476,6 +476,7 @@
   </div>
   <div class="hint">A share link holds every setting (except an uploaded picture), so anyone who opens it gets the same box.</div>
   <h2>Export</h2>
+  <button class="btn ghost" id="dlZip" type="button">Download each panel as its own SVG (ZIP)</button>
   <button class="btn ghost" id="dlPng" type="button">Download 3D picture (PNG)</button>
   <button class="btn ghost" id="saveDesign" type="button">Save design file</button>
   <button class="btn ghost" id="openDesignBtn" type="button">Open design file</button>
@@ -4415,6 +4416,33 @@ $("openDesign").addEventListener("change", e => {
   });
 });
 function alertNote(msg) { $("stats").textContent = msg; }
+// ---- each panel as its own SVG, packed in a ZIP (stored, no compression)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(({ name, text }) => {
+    const nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nm.length), ...u16(0)];
+    parts.push(new Uint8Array(head), nm, data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+    off += head.length + nm.length + data.length;
+  });
+  const csize = central.reduce((a, b) => a + b.length, 0);
+  return new Blob([...parts, ...central, new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(csize), ...u32(off), ...u16(0)])], { type: "application/zip" });
+}
+$("dlZip").addEventListener("click", () => {
+  if (!G) return;
+  const P = getP(), used = {};
+  const files = G.faces.map(f => {
+    const one = { faces: [Object.assign({}, f, { ox: 0, oy: 0, sheet: 0 })], sheetW: f.w, sheetH: f.h, sheets: 1 };
+    let nm = f.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"); used[nm] = (used[nm] || 0) + 1; if (used[nm] > 1) nm += "-" + used[nm];
+    return { name: `${nm}.svg`, text: '<?xml version="1.0" encoding="UTF-8"?>\n' + buildSVG(one, P, true) };
+  });
+  downloadBlob(makeZip(files), `box_${P.W}x${P.D}x${P.H}_${P.t}mm_${patPick}_panels.zip`);
+  toast(`${files.length} panel files in one ZIP`);
+});
 $("dlSvg").addEventListener("click", () => {
   if (!G) return;
   const P = getP();
