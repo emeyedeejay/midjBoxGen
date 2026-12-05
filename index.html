@@ -170,6 +170,8 @@
   .thinwarn.bad { background:rgba(239,68,68,.14); border:1px solid rgba(239,68,68,.45); color:#ffb4b4; }
   .thinwarn.ok { background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.35); color:#a7f3c4; }
   .thinwarn.busy { color:var(--dmuted); }
+  .sw i.rainbow { background:conic-gradient(#ef4444,#f59e0b,#eab308,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#ec4899,#ef4444); }
+  input.colpick { width:84px; height:30px; padding:2px; border-radius:7px; cursor:pointer; background:#071c38; border:1px solid var(--dline); }
   [hidden] { display:none !important; }
   @media (max-width:820px){ .app{grid-template-columns:1fr; height:auto;} aside{border-right:0;} .stage{height:70vh;} }
 </style>
@@ -259,6 +261,9 @@
   <div class="row"><label for="t">Thickness</label><input id="t" type="number" value="3" min="0.5" step="0.1"><span class="unit">mm</span></div>
   <div class="row"><label for="kerf">Kerf</label><input id="kerf" type="number" value="0.1" min="0" step="0.01"><span class="unit">mm</span></div>
   <div class="hint">Kerf is the laser's cut width. Outlines grow and holes shrink by half of it.</div>
+  <div class="row" id="customRow" hidden><label for="customCol">Box colour</label><input id="customCol" type="color" value="#2f6db5" class="colpick"></div>
+  <div class="row" id="customTexRow" hidden><label for="customTex">Finish</label>
+    <select id="customTex" class="wide"><option value="">Painted (smooth)</option><option value="wood">Stained wood (grain shows)</option><option value="bamboo">Stained bamboo</option></select></div>
   <div class="row" id="grainRow"><label for="grain">Grain direction</label>
     <select id="grain" class="wide"><option value="h">Horizontal</option><option value="v">Vertical</option></select></div>
   <div class="hint" id="grainHint">Grain runs along the sheet's width (horizontal) or height (vertical). On the box, horizontal grain wraps around the sides and vertical grain runs up them. Place your sheet on the bed with its grain the same way.</div>
@@ -503,7 +508,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const DEFAULTS = {};
-const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge"];
+const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge","customCol","customTex"];
 const VIEWCHECKS = ["showGrid","showDims","spin","lantern","lanWalls","flicker"];
 const CHECKS = ["engLabels","fitTest","engInv","imgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge","fitRep"];
 let lidMode = "closed", dotMode = "fixed", dimMode = "int";
@@ -571,6 +576,7 @@ function load(s) {
   FIELDS.forEach(f => { if (s[f] !== undefined) $(f).value = s[f]; });
   CHECKS.concat(VIEWCHECKS).forEach(f => { if (s[f] !== undefined) $(f).checked = s[f]; });
   if (s.lid) setLid(s.lid);
+  setCustom();
   if (s.mat >= 0 && PALETTE[s.mat] && PALETTE[s.mat] !== currentColour) { currentColour = PALETTE[s.mat]; document.querySelectorAll("#palette button").forEach((x, i) => x.classList.toggle("on", i === s.mat)); updateGrainRow(); applyMaterial(); }
   if (s.dotMode) setDotMode(s.dotMode);
   if (s.dimMode) setDimMode(s.dimMode);
@@ -2927,7 +2933,8 @@ const PALETTE = [
   { name: "Black acrylic", c: 0x2a2a2e, fill2d: "#c9c9cf" },
   { name: "Clear acrylic", c: 0xbfe3ff, fill2d: "#e2f2ff", clear: true },
   { name: "Leather", c: 0x8a4b2a, fill2d: "#dcbca6" },
-  { name: "Bamboo", c: 0xd8b26e, fill2d: "#f0deb4", grain: "bamboo", line: "#d2b47a" }
+  { name: "Bamboo", c: 0xd8b26e, fill2d: "#f0deb4", grain: "bamboo", line: "#d2b47a" },
+  { name: "Custom colour", c: 0x2f6db5, fill2d: "#a9c3e4", custom: true }
 ];
 const grainDir = () => (document.getElementById("grain") || {}).value === "v" ? "v" : "h";
 // greyscale grain texture (tinted by the material colour); the lines run along the texture's x axis
@@ -2967,6 +2974,7 @@ function makeGrainTexture(kind) {
 }
 function updateGrainRow() {
   const has = !!currentColour.grain;
+  document.getElementById("customRow").hidden = document.getElementById("customTexRow").hidden = !currentColour.custom;
   document.getElementById("grainRow").hidden = !has; document.getElementById("grainHint").hidden = !has;
 }
 let currentColour = PALETTE[0];
@@ -3632,15 +3640,31 @@ function syncPreset() {
 const pal = $("palette");
 PALETTE.forEach((p, i) => {
   const b = document.createElement("button");
-  b.innerHTML = `<i style="background:#${p.c.toString(16).padStart(6, "0")}"></i>${p.name}`;
+  b.innerHTML = p.custom ? `<i class="rainbow" id="customSw"></i>${p.name}` : `<i style="background:#${p.c.toString(16).padStart(6, "0")}"></i>${p.name}`;
+  if (p.custom) b.title = "Pick any colour for the box";
   if (i === 0) b.classList.add("on");
   b.addEventListener("click", () => {
+    if (p.custom && currentColour !== p) { setCustom(); setTimeout(() => $("customCol").showPicker ? $("customCol").showPicker() : $("customCol").click(), 0); }
     currentColour = p; pal.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
     updateGrainRow(); applyMaterial(); syncPreset(); save(); if (G) $("view2d").innerHTML = buildSVG(G, getP(), false);
   });
   pal.appendChild(b);
 });
 updateGrainRow();
+// custom colour: any colour, painted smooth or as a stain over wood or bamboo grain
+function setCustom() {
+  const p = PALETTE.find(x => x.custom), hex = $("customCol").value || "#2f6db5", c = parseInt(hex.slice(1), 16);
+  const mix = (t, w) => "#" + [16, 8, 0].map(sh => Math.round(((c >> sh) & 255) * (1 - t) + w * t).toString(16).padStart(2, "0")).join("");
+  p.c = c; p.fill2d = mix(0.55, 255); p.line = mix(0.3, 255); p.grain = $("customTex").value || undefined;
+  const sw = $("customSw"); if (sw) { sw.style.background = hex; sw.classList.remove("rainbow"); }
+}
+["customCol", "customTex"].forEach(id => $(id).addEventListener("input", () => {
+  setCustom();
+  const p = PALETTE.find(x => x.custom);
+  if (currentColour !== p) { currentColour = p; pal.querySelectorAll("button").forEach((x, i) => x.classList.toggle("on", PALETTE[i] === p)); }
+  updateGrainRow(); applyMaterial(); syncPreset(); save(); if (G) $("view2d").innerHTML = buildSVG(G, getP(), false);
+}));
+setCustom();
 $("grain").addEventListener("change", () => { applyMaterial(); if (G) $("view2d").innerHTML = buildSVG(G, getP(), false); });
 
 /* ---------- pattern catalogue and picker ---------- */
