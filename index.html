@@ -3179,6 +3179,77 @@ Object.assign(TILE, {
     scatter(Object.assign({}, ctx, { Q: { x: Q.x, y: Q.y, w: Q.w, h: Math.max(0, tallest - Q.y - w * 1.5) } }), c * 0.25, c * 0.55, 60).forEach(([sx, sy, r]) => o.push({ p: starP(sx, sy, r, r * 0.38, 6, rand()) }));
     return o; } }
 });
+// star charts: [x, y, magnitude], with lines between star indices
+const CONST = {
+  orion: { s: [[0.25, 0.15, 0.5], [0.65, 0.2, 1.6], [0.4, 0.5, 1.7], [0.48, 0.47, 1.7], [0.56, 0.44, 2.2], [0.32, 0.85, 2.1], [0.72, 0.82, 0.1], [0.45, 0.04, 3.4]], l: [[0, 7], [7, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]] },
+  crux: { s: [[0.82, 0.92, 0.8], [0.62, 0.45, 1.3], [0.82, 0.1, 1.6], [0.98, 0.42, 2.8], [0.86, 0.6, 3.6], [0.02, 0.78, -0.3], [0.32, 0.66, 0.6]], l: [[0, 2], [1, 3], [5, 6]] },
+  scorpius: { s: [[0.12, 0.08, 2.3], [0.18, 0.2, 2.3], [0.06, 0.3, 2.6], [0.3, 0.35, 1.0], [0.36, 0.47, 2.8], [0.41, 0.58, 2.3], [0.46, 0.72, 2.4], [0.56, 0.84, 2.4], [0.71, 0.9, 1.9], [0.84, 0.84, 2.7], [0.9, 0.7, 1.6]], l: [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10]] },
+  dipper: { s: [[0, 0.3, 1.8], [0.2, 0.25, 1.8], [0.38, 0.32, 1.8], [0.5, 0.45, 3.3], [0.78, 0.45, 2.4], [0.82, 0.72, 2.4], [0.55, 0.72, 1.8]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
+  cassiopeia: { s: [[0, 0.4, 2.2], [0.25, 0.7, 2.3], [0.5, 0.45, 2.2], [0.75, 0.75, 2.7], [1, 0.5, 3.4]], l: [[0, 1], [1, 2], [2, 3], [3, 4]] }
+};
+function saguaro(x, base, th, tw, rand) {
+  const x0 = x - tw / 2, x1 = x + tw / 2, aw = tw * 0.8, cap = (cx, y, r, from, to) => { const o = []; for (let i = 0; i <= 8; i++) { const a = from + (to - from) * i / 8; o.push([cx + r * Math.cos(a), y + r * Math.sin(a)]); } return o; };
+  const arm = (side, jy, L, top) => {
+    const xo = side < 0 ? x0 - L : x1 + L, xi = side < 0 ? xo + aw : xo - aw, xe = side < 0 ? x0 : x1;
+    return side < 0
+      ? [[xe, jy], [xo, jy], ...cap((xo + xi) / 2, top, aw / 2, Math.PI, 2 * Math.PI), [xi, jy - aw], [xe, jy - aw]]
+      : [[xe, jy - aw], [xi, jy - aw], ...cap((xo + xi) / 2, top, aw / 2, Math.PI, 2 * Math.PI), [xo, jy], [xe, jy]];
+  };
+  const L1 = aw * (1.6 + rand() * 0.6), L2 = aw * (1.6 + rand() * 0.6), j1 = base - th * (0.35 + rand() * 0.15), j2 = base - th * (0.45 + rand() * 0.15);
+  return [[x0, base], ...arm(-1, j1, L1, j1 - th * (0.25 + rand() * 0.12)), ...cap(x, base - th, tw / 2, Math.PI, 2 * Math.PI), ...arm(1, j2, L2, j2 - th * (0.22 + rand() * 0.12)), [x1, base]];
+}
+function baobab(x, base, th, rand) {
+  const tb = th * 0.42, tt = th * 0.32, cy = base - th * 0.68, pts = [[x - tb / 2, base], [x - tb * 0.46, base - th * 0.3], [x - tt * 0.575, cy]];
+  const n = 4, span = tt * 1.15, bw = span / n;
+  for (let i = 0; i < n; i++) {
+    const a = (-1.05 + 2.1 * (i + 0.5) / n) + (rand() - 0.5) * 0.12, L = th * (0.2 + rand() * 0.1), bx = x - span / 2 + i * bw, w0 = bw * 0.62, w1 = w0 * 0.62;
+    const dx = Math.sin(a) * L, dy = -Math.cos(a) * L;
+    pts.push([bx + (bw - w0) / 2, cy], [bx + bw / 2 + dx - w1 / 2, cy + dy], [bx + bw / 2 + dx + w1 / 2, cy + dy], [bx + (bw + w0) / 2, cy]);
+  }
+  pts.push([x + tt * 0.575, cy], [x + tb * 0.46, base - th * 0.3], [x + tb / 2, base]);
+  return pts;
+}
+Object.assign(TILE, {
+  constellations: { cat: "Scenes & Silhouettes", name: "Constellations", noRot: true, gen: ctx => {
+    const { Q, c, w, rand } = ctx, o = [], pick = { front: "orion", back: "crux", left: "scorpius", right: "dipper", top: "cassiopeia", bottom: "crux" }[ctx.face] || "crux", C = CONST[pick];
+    const xs = C.s.map(s => s[0]), ys = C.s.map(s => s[1]), bw = Math.max(...xs) - Math.min(...xs) || 1, bh = Math.max(...ys) - Math.min(...ys) || 1;
+    const k = Math.min(Q.w * 0.78 / bw, Q.h * 0.78 / bh), ox = Q.x + (Q.w - bw * k) / 2 - Math.min(...xs) * k, oy = Q.y + (Q.h - bh * k) / 2 - Math.min(...ys) * k;
+    const stars = C.s.map(([x, y, mg]) => [ox + x * k, oy + y * k, Math.max(0.9, c * 0.2 * (1 + (2.5 - mg) * 0.3))]);
+    stars.forEach(([x, y, r], i) => o.push({ p: C.s[i][2] < 1.8 ? starP(x, y, r * 1.5, r * 0.5, 4, 0) : circ(x, y, r, 18) }));
+    const taken = stars.map(([x, y, r], i) => [x, y, C.s[i][2] < 1.8 ? r * 1.5 : r]);
+    // dotted lines between the stars
+    const dr = Math.max(0.6, w * 0.3), step = 2 * dr + w * 1.1;
+    C.l.forEach(([a, b]) => {
+      const [x1, y1, r1] = taken[a], [x2, y2, r2] = taken[b], L = Math.hypot(x2 - x1, y2 - y1), s0 = r1 + w + dr, s1 = L - r2 - w - dr;
+      if (s1 <= s0) return;
+      const n = Math.floor((s1 - s0) / step), pad = (s1 - s0 - n * step) / 2;
+      for (let i = 0; i <= n; i++) { const t = (s0 + pad + i * step) / L, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t; o.push({ p: circ(x, y, dr, 10) }); taken.push([x, y, dr]); }
+    });
+    // faint background stars
+    for (let i = 0, tries = 0; i < Math.round(Q.w * Q.h / (c * c * 1.6)) && tries < 4000; tries++) {
+      const r = Math.max(0.6, c * (0.05 + rand() * 0.06)), x = Q.x + r + rand() * (Q.w - 2 * r), y = Q.y + r + rand() * (Q.h - 2 * r);
+      if (taken.some(([tx, ty, tr]) => Math.hypot(tx - x, ty - y) < tr + r + w)) continue;
+      o.push({ p: circ(x, y, r, 10) }); taken.push([x, y, r]); i++;
+    }
+    return o; } },
+  desert: { cat: "Scenes & Silhouettes", name: "Desert cacti", rand: true, noRot: true, gen: ctx => {
+    const { Q, c, w, rand } = ctx, o = [], base = Q.y + Q.h;
+    const th1 = Q.h * 0.62, tw1 = Math.max(w * 2.5, th1 * 0.13), x1 = Q.x + Q.w * 0.3;
+    const p1 = saguaro(x1, base, th1, tw1, rand);
+    if (p1.every(p => p[0] > Q.x && p[0] < Q.x + Q.w)) o.push({ p: p1, clip: false, r: 0 });
+    const th2 = Q.h * 0.4, tw2 = Math.max(w * 2.2, th2 * 0.13), p2 = saguaro(Q.x + Q.w * 0.78, base, th2, tw2, rand);
+    if (p2.every(p => p[0] > Q.x && p[0] < Q.x + Q.w)) o.push({ p: p2, clip: false, r: 0 });
+    const sr = Math.min(Q.w, Q.h) * 0.13, sx = Q.x + Q.w * 0.72, sy = Q.y + sr + w * 2;
+    if (sy + sr < base - th2 - w * 2) o.push({ p: circ(sx, sy, sr) });
+    return o; } },
+  baobab: { cat: "Scenes & Silhouettes", name: "Baobab at dusk", rand: true, noRot: true, gen: ctx => {
+    const { Q, c, w, rand } = ctx, o = [], base = Q.y + Q.h, th = Math.min(Q.h * 0.8, Q.w * 0.9), x = Q.x + Math.max(Q.w * 0.36, th * 0.36 + w);
+    const t = baobab(x, base, th, rand);
+    if (t.every(p => p[0] > Q.x && p[0] < Q.x + Q.w && p[1] > Q.y)) o.push({ p: t, clip: false, r: 0 });
+    const xs = t.map(p => p[0]), right = Math.max(...xs) + w * 2, sr = Math.min((Q.x + Q.w - right) / 2 - w, Q.h * 0.18);
+    if (sr > c * 0.6) o.push({ p: circ(Q.x + Q.w - sr - w, Q.y + Q.h * 0.35, sr) });
+    return o; } }
+});
 TILE.skyline.cat = "Scenes & Silhouettes";
 TILE.qr = { cat: "Image & Text", name: "QR code", noRot: true, centred: true, raw: ctx => {
   const { Q, P } = ctx, M = QR.encode((P.qrText || "").trim() || "https://emeyedeejay.github.io/midjBoxGen/");

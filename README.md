@@ -7,7 +7,8 @@ A browser-based generator for laser-cut finger-joint boxes and lanterns, with ov
 ## What it does
 
 - **Boxes:** finger-jointed boxes from inside or outside sizes, closed, open-topped or with a lift-off lid; leave out any panel; dividers, handles and cable holes.
-- **Patterns:** Voronoi, Delaunay, geometric, cultural (including Shweshwe, Ndebele, Zulu beadwork and mudcloth), floral, optical illusions, fractals, gears, jigsaw pieces, text, symbols, your own picture, and lantern scenes (Table Mountain, savanna sunset, mountains, pine forest, lighthouse and more). Each panel can have its own pattern.
+- **Patterns:** Voronoi, Delaunay, geometric, cultural (including Shweshwe, Ndebele, Zulu beadwork and mudcloth), floral, optical illusions, fractals, gears, jigsaw pieces, text, symbols, your own picture, and lantern scenes (Table Mountain, savanna sunset, baobab, desert cacti, constellations, mountains, pine forest, lighthouse and more). Each panel can have its own pattern.
+- **Lettering:** engrave or cut a name on any panel, in system fonts, 21 Google fonts or 5 stencil fonts; cut-through letters get bridges so their middles stay in.
 - **QR codes:** put a scannable QR code (a web address or short text) on any panel; engrave it for the most reliable scan.
 - **Pattern size:** set it in mm or as repeats across the front, fit whole repeats to each panel, and see how much of each panel is open.
 - **Strength check:** bridges thinner than your limit are marked in red on the cut layout.
