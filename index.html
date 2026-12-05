@@ -185,6 +185,18 @@
   .keys-box kbd { font:600 11px var(--mono); background:#eef4fb; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:1px 6px; color:var(--accent); white-space:nowrap; }
   .th-ph { display:block; width:56px; height:56px; border-radius:4px; background:linear-gradient(110deg,#eef4fb 30%,#f8fbff 50%,#eef4fb 70%) 0 0/200% 100%; animation:shim 1.2s linear infinite; }
   @keyframes shim { to { background-position:-200% 0; } }
+  .dslist { display:flex; flex-direction:column; gap:6px; margin:8px 0; max-height:300px; overflow-y:auto; }
+  .dslist:empty::before { content:"No saved designs yet."; color:var(--dmuted); font-size:12px; }
+  .ds { display:grid; grid-template-columns:64px 1fr auto; gap:8px; align-items:center; padding:5px; border:1px solid var(--dline); border-radius:9px; background:#071c38; cursor:pointer; }
+  .ds:hover { border-color:var(--cyan); }
+  .ds img, .ds .noimg { width:64px; height:40px; border-radius:5px; object-fit:cover; background:#0c2a50; display:block; }
+  .ds b { display:block; font-size:12.5px; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ds small { color:var(--dmuted); font-size:11px; }
+  .ds button { border:0; background:none; color:var(--dmuted); cursor:pointer; font-size:14px; padding:4px 6px; border-radius:6px; }
+  .ds button:hover { color:#ffb4b4; background:rgba(239,68,68,.15); }
+  .dsrow2 { display:flex; gap:6px; margin-top:6px; } .dsrow2 .mini { flex:1; height:28px; }
+  .toast { position:fixed; left:50%; bottom:76px; transform:translateX(-50%) translateY(20px); opacity:0; z-index:80; background:#0b2242; color:#e4eefb; border:1px solid #25507f; padding:9px 16px; border-radius:12px; font-size:13px; box-shadow:0 10px 30px rgba(6,24,47,.4); transition:opacity .2s, transform .2s; pointer-events:none; max-width:80vw; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
   [hidden] { display:none !important; }
   @media (max-width:820px){ .app{grid-template-columns:1fr; height:auto;} aside{border-right:0;} .stage{height:70vh;} }
 </style>
@@ -426,6 +438,15 @@
   <div class="row"><label for="matPrice">Material price</label><input id="matPrice" type="number" value="0" min="0" step="10"><span class="unit">per m²</span></div>
   <div class="hint" id="estimate"></div>
 
+  <h2>My designs</h2>
+  <div class="hint">Save the current box under a name to come back to later. Designs are kept in this browser; export them to a file to move them to another computer.</div>
+  <div class="row"><input id="dsName" type="text" placeholder="Name this design" style="flex:1;width:auto;margin-right:6px"><button class="mini" id="dsSave" type="button" style="height:30px">Save</button></div>
+  <div class="dslist" id="dsList"></div>
+  <div class="dsbtns">
+    <button class="btn ghost" id="shareBtn" type="button">🔗 Copy share link</button>
+    <div class="dsrow2"><button class="mini" id="dsExport" type="button">Export designs</button><button class="mini" id="dsImport" type="button">Import designs</button><input type="file" id="dsFile" accept=".json,application/json" hidden></div>
+  </div>
+  <div class="hint">A share link holds every setting (except an uploaded picture), so anyone who opens it gets the same box.</div>
   <h2>Export</h2>
   <button class="btn ghost" id="dlPng" type="button">Download 3D picture (PNG)</button>
   <button class="btn ghost" id="saveDesign" type="button">Save design file</button>
@@ -438,6 +459,7 @@
     <button class="btn ghost" id="dlDxf" type="button" title="DXF for CNC software">DXF</button>
   </div>
 </aside>
+<div class="toast" id="toast"></div>
 <div class="keys" id="keys" hidden><div class="keys-box">
   <h3>Shortcuts</h3>
   <table>
@@ -3252,6 +3274,7 @@ function toPath(cmds, map, Cls) {
 let dirty3D = false, dirty2D = false;
 function render2D() { if (!G) return; if ($("view2d").hidden) { dirty2D = true; return; } dirty2D = false; $("view2d").innerHTML = buildSVG(G, getP(), false); }
 function update3DLazy(G, P) { if (!T) return; if ($("view3d").hidden) { dirty3D = true; return; } dirty3D = false; update3D(G, P); }
+const GEOCACHE = new Map();
 function update3D(G, P) { req3D();
   if (!T) return;
   T.group.children.slice().forEach(m => { m.geometry.dispose(); T.group.remove(m); });
@@ -3274,13 +3297,21 @@ function update3D(G, P) { req3D();
     const [map, mat] = f.kind === "divX" ? [(u, v) => [u, f.Hd - v], M(1,0,0,t, 0,1,0,t, 0,0,1,f.zc - t / 2)]
       : f.kind === "divZ" ? [(u, v) => [u, f.Hd - v], M(0,0,1,f.xc - t / 2, 0,1,0,t, 1,0,0,t)]
       : place[f.kind];
-    const shape = toPath(f.outline, map, THREE.Shape);
-    (P.output === "cut" ? f.holes : f.holes.slice(0, f.structural || 0)).forEach(h => shape.holes.push(toPath(h, map, THREE.Path)));
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false, curveSegments: 3 });
-    geo.applyMatrix4(mat);
+    // building a panel's solid is the slow part, so unchanged panels reuse the last one
+    const gk = [geomKey(f), P.output === "cut" ? "c" : "s" + (f.structural || 0), f.kind, t, f.Hd || Ho].join("|");
+    let base = GEOCACHE.get(gk);
+    if (!base) {
+      const shape = toPath(f.outline, map, THREE.Shape);
+      (P.output === "cut" ? f.holes : f.holes.slice(0, f.structural || 0)).forEach(h => shape.holes.push(toPath(h, map, THREE.Path)));
+      const g0 = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false, curveSegments: 3 });
+      base = { geo: g0, eg: new THREE.EdgesGeometry(g0, 25) };
+      GEOCACHE.set(gk, base);
+      if (GEOCACHE.size > 24) { const k0 = GEOCACHE.keys().next().value, o = GEOCACHE.get(k0); o.geo.dispose(); o.eg.dispose(); GEOCACHE.delete(k0); }
+    } else { GEOCACHE.delete(gk); GEOCACHE.set(gk, base); }
+    const geo = base.geo.clone(); geo.applyMatrix4(mat);
     const mesh = new THREE.Mesh(geo, T.material);
     mesh.castShadow = !(f.kind === "divX" || f.kind === "divZ"); mesh.receiveShadow = true;
-    const eg = new THREE.EdgesGeometry(geo, 25);
+    const eg = base.eg.clone(); eg.applyMatrix4(mat);
     const vis = new THREE.LineSegments(eg, T.lineMat);
     const hid = new THREE.LineSegments(eg.clone(), T.hidDash);
     hid.computeLineDistances();
@@ -3424,7 +3455,7 @@ function regenerate() {
   const secs = cut / sp * ps * 1.15, partsArea = G.faces.reduce((a, f) => a + (f.w + P.spacing) * (f.h + P.spacing), 0) / 1e6, sheetArea = G.sheets > 1 ? G.sheets * P.bedW * P.bedH / 1e6 : (G.sheetW + 4) * (G.sheetH + 4) / 1e6;
   const mins = Math.floor(secs / 60), sec = Math.round(secs % 60);
   $("estimate").innerHTML = `About <b>${mins} min ${sec} s</b> of cutting (${(cut / 1000).toFixed(1)} m of cut lines × ${ps} pass${ps > 1 ? "es" : ""}, plus 15% for moves).<br>Material: parts use about <b>${(partsArea * 1e4).toFixed(0)} cm²</b>; the layout needs ${G.sheets > 1 ? `${G.sheets} sheets of ${P.bedW} × ${P.bedH} mm` : `a sheet of ${Math.ceil(G.sheetW + 4)} × ${Math.ceil(G.sheetH + 4)} mm`}${price > 0 ? ` – about <b>${(sheetArea * price).toFixed(2)}</b> at your price per m²` : ""}.`;
-  $("stats").innerHTML = [`<b>${G.faces.length}</b> parts`, `<b>${holes}</b> holes`, G.sheets > 1 ? `<b>${G.sheets}</b> sheets` : `sheet <b>${Math.ceil(G.sheetW)} × ${Math.ceil(G.sheetH)}</b> mm`, `cut <b>${(cut / 1000).toFixed(2)}</b> m`, `inside <b>${f3(P.W)} × ${f3(P.D)} × ${f3(P.H)}</b>`, `outside <b>${f3(P.W + P.addW)} × ${f3(P.D + P.addD)} × ${f3(P.H + P.addH)}</b>`].map(x => `<span class="chip">${x}</span>`).join("");
+  $("stats").innerHTML = [`<b>${G.faces.length}</b> parts`, `<b>${holes}</b> holes`, G.sheets > 1 ? `<b>${G.sheets}</b> sheets` : `sheet <b>${Math.ceil(G.sheetW)} × ${Math.ceil(G.sheetH)}</b> mm`, `cut <b>${(cut / 1000).toFixed(2)}</b> m`, `sheet use <b>${Math.round(G.faces.reduce((t, f) => t + holeInfo(f.outline).a, 0) / Math.max(1, G.sheetW * G.sheetH * (G.sheets || 1)) * 100)}%</b>`, `inside <b>${f3(P.W)} × ${f3(P.D)} × ${f3(P.H)}</b>`, `outside <b>${f3(P.W + P.addW)} × ${f3(P.D + P.addD)} × ${f3(P.H + P.addH)}</b>`].map(x => `<span class="chip">${x}</span>`).join("");
   syncPreset();
   patReadout(G, P);
   startThinCheck(G);
@@ -3660,6 +3691,95 @@ document.addEventListener("keydown", e => {
   if (e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); stepHistory(-1); }
   else if (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey)) { e.preventDefault(); stepHistory(1); }
 });
+// ---- toasts
+let toastT = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+// ---- applying a whole saved state (designs, share links)
+function applyState(st) {
+  HIST.busy = true;
+  try { overrides = {}; editing = "all"; $("editPanel").value = "all"; patAll = null; load(st); regenerate(); updatePatButton(); }
+  finally { HIST.busy = false; save(); }
+}
+function currentState() { save(); return JSON.parse(localStorage.getItem("boxgen-voronoi") || "{}"); }
+// ---- share links: the settings, compressed, in the address after #d=
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function packState(st) {
+  const raw = new TextEncoder().encode(JSON.stringify(st));
+  if (!window.CompressionStream) return "j" + b64u(raw);
+  const cs = new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  return "z" + b64u(await new Response(cs).arrayBuffer());
+}
+async function unpackState(code) {
+  const kind = code[0], bytes = unb64u(code.slice(1));
+  let txt;
+  if (kind === "z") txt = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  else txt = new TextDecoder().decode(bytes);
+  return JSON.parse(txt);
+}
+$("shareBtn").addEventListener("click", async () => {
+  try {
+    const url = location.href.split("#")[0] + "#d=" + await packState(currentState());
+    try { await navigator.clipboard.writeText(url); toast("Share link copied to the clipboard"); }
+    catch (e) { prompt("Copy this link:", url); }
+  } catch (e) { toast("Could not make a share link: " + e.message); }
+});
+async function loadFromHash() {
+  const m = location.hash.match(/[#&]d=([A-Za-z0-9_-]+)/); if (!m) return;
+  try { applyState(await unpackState(m[1])); toast("Loaded the shared design"); history.replaceState(null, "", location.href.split("#")[0]); }
+  catch (e) { toast("That share link could not be read"); }
+}
+addEventListener("hashchange", loadFromHash);
+// ---- my designs
+const DSKEY = "boxgen-designs";
+const dsGet = () => { try { return JSON.parse(localStorage.getItem(DSKEY) || "[]"); } catch (e) { return []; } };
+const dsPut = l => { try { localStorage.setItem(DSKEY, JSON.stringify(l)); return true; } catch (e) { toast("Browser storage is full: export and delete some designs"); return false; } };
+function snapThumb() {
+  try {
+    if (!T || !G) return "";
+    if (dirty3D) { dirty3D = false; update3D(G, getP()); }
+    T.renderer.shadowMap.needsUpdate = true; T.renderer.render(T.scene, T.camera);
+    const src = T.renderer.domElement, c = document.createElement("canvas"); c.width = 160; c.height = 100;
+    const k = Math.max(160 / src.width, 100 / src.height), w = src.width * k, h = src.height * k;
+    const g = c.getContext("2d"); g.fillStyle = "#eef5fd"; g.fillRect(0, 0, 160, 100); g.drawImage(src, (160 - w) / 2, (100 - h) / 2, w, h);
+    return c.toDataURL("image/jpeg", 0.72);
+  } catch (e) { return ""; }
+}
+function dsRender() {
+  const l = dsGet(), esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  $("dsList").innerHTML = l.map((d, i) => `<div class="ds" data-i="${i}" title="Load this design">${d.thumb ? `<img src="${d.thumb}" alt="">` : '<span class="noimg"></span>'}<span><b>${esc(d.name)}</b><small>${new Date(d.date).toLocaleDateString()} • ${esc(d.info || "")}</small></span><button data-del="${i}" title="Delete">✕</button></div>`).join("");
+}
+$("dsList").addEventListener("click", e => {
+  const del = e.target.closest("[data-del]"), row = e.target.closest(".ds"); if (!row) return;
+  const l = dsGet(), i = +(del ? del.dataset.del : row.dataset.i), d = l[i]; if (!d) return;
+  if (del) { if (confirm(`Delete "${d.name}"?`)) { l.splice(i, 1); dsPut(l); dsRender(); } return; }
+  applyState(d.state); $("dsName").value = d.name; toast(`Loaded "${d.name}"`);
+});
+$("dsSave").addEventListener("click", () => {
+  const name = $("dsName").value.trim() || `Box ${new Date().toLocaleString()}`, st = currentState(), P = getP();
+  const l = dsGet(), info = `${Math.round(P.W)}×${Math.round(P.D)}×${Math.round(P.H)} mm`, i = l.findIndex(d => d.name === name);
+  const d = { name, date: Date.now(), info, state: st, thumb: snapThumb() };
+  if (i >= 0) { if (!confirm(`Replace the saved design "${name}"?`)) return; l[i] = d; } else l.unshift(d);
+  if (dsPut(l)) { dsRender(); toast(`Saved "${name}"`); }
+});
+$("dsName").addEventListener("keydown", e => { if (e.key === "Enter") $("dsSave").click(); });
+$("dsExport").addEventListener("click", () => {
+  const l = dsGet(); if (!l.length) { toast("No saved designs to export"); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "boxGenerator", designs: l }, null, 1)], { type: "application/json" }));
+  a.download = "boxGenerator-designs.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$("dsImport").addEventListener("click", () => $("dsFile").click());
+$("dsFile").addEventListener("change", async () => {
+  const f = $("dsFile").files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()), inc = Array.isArray(j) ? j : j.designs || [];
+    const l = dsGet(); let n = 0;
+    inc.forEach(d => { if (d && d.state && d.name) { const i = l.findIndex(x => x.name === d.name); if (i >= 0) l[i] = d; else l.push(d); n++; } });
+    if (dsPut(l)) { dsRender(); toast(`Imported ${n} design${n === 1 ? "" : "s"}`); }
+  } catch (e) { toast("That file is not a designs file"); }
+  $("dsFile").value = "";
+});
+dsRender();
 // ---- speed of use: keyboard shortcuts, and dragging a setting's label to change its number
 const typing = e => ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName) && e.target.type !== "checkbox" && e.target.type !== "range";
 $("keysBtn").addEventListener("click", () => $("keys").hidden = false);
@@ -4024,6 +4144,7 @@ init3D();
 applyMaterial();
 regenerate();
 updatePatButton();
+loadFromHash();
 })();
 </script>
 </body>
