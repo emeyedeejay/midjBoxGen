@@ -43,6 +43,8 @@
   .sec > summary .num { font:600 11px var(--mono); color:var(--cyan); background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.35); border-radius:6px; padding:2px 6px; }
   .sec > summary .ttl { flex:1; font-weight:600; font-size:13.5px; letter-spacing:.01em; color:#fff; }
   .sec > summary .chev { color:var(--dmuted); transition:transform .2s; }
+  .sec > summary .sv { font:11px var(--mono); color:var(--dmuted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:130px; }
+  .sec[open] > summary .sv { display:none; }
   .sec[open] > summary .chev { transform:rotate(90deg); color:var(--cyan); }
   .sec > summary:hover .ttl { color:var(--cyan); }
   .sec .body { padding:0 12px 12px; }
@@ -124,7 +126,8 @@
   .sw i { width:20px; height:20px; border-radius:50%; display:inline-block; border:1px solid rgba(0,0,0,.15); box-shadow:inset 0 -3px 6px rgba(0,0,0,.18), inset 0 2px 4px rgba(255,255,255,.35); }
 
   /* pattern button and picker */
-  .patbtn { display:flex; align-items:center; gap:8px; width:178px; padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:#071c38; color:#eaf3ff; cursor:pointer; font:inherit; text-align:left; }
+  .stepbtn { width:24px; height:34px; padding:0; font-size:16px; line-height:1; margin:0 3px; }
+  .patbtn { display:flex; align-items:center; gap:8px; width:150px; padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:#071c38; color:#eaf3ff; cursor:pointer; font:inherit; text-align:left; }
   .patbtn:hover { border-color:var(--cyan); }
   .patbtn #patName { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .patbtn svg, .pk-tile svg { display:block; border-radius:4px; background:#fff; }
@@ -198,7 +201,20 @@
   .toast { position:fixed; left:50%; bottom:76px; transform:translateX(-50%) translateY(20px); opacity:0; z-index:80; background:#0b2242; color:#e4eefb; border:1px solid #25507f; padding:9px 16px; border-radius:12px; font-size:13px; box-shadow:0 10px 30px rgba(6,24,47,.4); transition:opacity .2s, transform .2s; pointer-events:none; max-width:80vw; }
   .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
   [hidden] { display:none !important; }
-  @media (max-width:820px){ .app{grid-template-columns:1fr; height:auto;} aside{border-right:0;} .stage{height:70vh;} }
+  .menuBtn { display:none; }
+  @media (max-width:820px){
+    .app { grid-template-columns:1fr; height:100vh; }
+    aside { position:fixed; inset:0 auto 0 0; width:min(360px, 92vw); transform:translateX(-102%); transition:transform .25s; z-index:40; }
+    body.menu-open aside { transform:none; }
+    body.menu-open::after { content:""; position:fixed; inset:0; background:rgba(6,24,47,.45); z-index:39; }
+    main { padding:8px; height:100vh; }
+    .menuBtn { display:inline-flex; }
+    .stage { min-height:0; }
+    .bar { gap:6px; } .viewopts { gap:8px; }
+    .lanpanel { width:220px; } .help3d, .help2d, .gridnote { display:none; }
+    #stats, .sw { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } #stats .chip, .sw button { flex:none; }
+    .sw::before { display:none; }
+  }
 </style>
 </head>
 <body>
@@ -310,7 +326,7 @@
     </select></div>
   <div class="hint" id="panelHint"></div>
   <button class="mini" id="panelReset" type="button" hidden>Use the all-panels pattern on this panel</button>
-  <div class="row"><label>Pattern</label><button class="patbtn" id="patBtn" type="button"><span id="patThumb"></span><span id="patName">Voronoi cells</span><span class="caret">▾</span></button></div>
+  <div class="row"><label>Pattern</label><button class="mini stepbtn" id="patPrev" type="button" title="Previous pattern ( , )">‹</button><button class="patbtn" id="patBtn" type="button"><span id="patThumb"></span><span id="patName">Voronoi cells</span><span class="caret">▾</span></button><button class="mini stepbtn" id="patNext" type="button" title="Next pattern ( . )">›</button></div>
   <select id="pat" hidden></select>
 
   <div class="row" data-show="voronoi delaunay circles symbols"><label for="layout">Layout</label>
@@ -370,6 +386,8 @@
   <div class="row" data-show="imgCut"><label for="imgThr">Threshold</label><input id="imgThr" type="number" value="0.5" min="0.05" max="0.95" step="0.05"><span class="unit">0 to 1</span></div>
   <div class="row" data-show="symbols"><label for="glyphs">Symbols</label><input id="glyphs" type="text" value="♠ ♥ ♦ ♣" style="width:160px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;font:inherit"></div>
   <div class="hint" data-show="symbols">Type any symbols, emoji or words separated by spaces. They are drawn with the fonts on your computer, and enclosed parts get bridges.</div>
+  <div class="row" data-show="qr"><label for="qrText">QR code says</label><input id="qrText" type="text" value="https://emeyedeejay.github.io/midjBoxGen/" style="width:170px"></div>
+  <div class="hint" data-show="qr">A web address or any short text, up to about 200 characters. Engraving it gives the most reliable scan; cut through, the squares are kept apart so none fall out. Test it with your phone before cutting.</div>
   <div class="row" data-show="text"><label for="text">Text</label><input id="text" type="text" value="HELLO" style="width:160px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;font:inherit"></div>
   <div class="row" data-show="text"><label for="font">Font</label>
     <select id="font" class="wide"><option value="bold" selected>Heavy</option><option value="sans">Sans</option><option value="serif">Serif</option><option value="script">Script</option></select></div>
@@ -469,6 +487,8 @@
     <tr><td><kbd>L</kbd></td><td>Lantern light on / off</td></tr>
     <tr><td><kbd>S</kbd></td><td>Download SVG</td></tr>
     <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Pattern smaller / bigger</td></tr>
+    <tr><td><kbd>,</kbd> <kbd>.</kbd></td><td>Previous / next pattern</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Random pattern</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / redo</td></tr>
     <tr><td>Drag a label</td><td>Drag left or right on a setting's name to change its number. <kbd>Shift</kbd> for big steps, <kbd>Alt</kbd> for fine ones.</td></tr>
     <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>In a number box: step it (<kbd>Shift</kbd> ×10)</td></tr>
@@ -483,7 +503,7 @@
   [...aside.querySelectorAll(":scope > h2")].forEach((h, i) => {
     const d = document.createElement("details"), sm = document.createElement("summary"), body = document.createElement("div"), name = h.textContent.trim();
     d.className = "sec"; body.className = "body";
-    sm.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><span class="ttl">${name}</span><span class="chev">▸</span>`;
+    sm.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><span class="ttl">${name}</span><span class="sv"></span><span class="chev">▸</span>`;
     d.open = st && name in st ? st[name] : open0.includes(name);
     let n = h.nextSibling; while (n && !(n.nodeType === 1 && (n.tagName === "H2" || n.classList.contains("dock")))) { const nx = n.nextSibling; body.appendChild(n); n = nx; }
     h.replaceWith(d); d.append(sm, body);
@@ -494,6 +514,7 @@
 
 <main>
   <div class="bar">
+    <button class="mini menuBtn" id="menuBtn" type="button" title="Settings">☰ Settings</button>
     <div class="tabs"><button class="tab on" data-tab="3d">3D box</button><button class="tab" data-tab="2d">Cut layout</button></div>
     <button class="mini" id="undoBtn" type="button" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
     <button class="mini" id="redoBtn" type="button" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
@@ -560,7 +581,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const DEFAULTS = {};
-const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge","customCol","customTex"];
+const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge","customCol","customTex","qrText"];
 const VIEWCHECKS = ["showGrid","showDims","spin","lantern","lanWalls","flicker"];
 const CHECKS = ["engLabels","fitTest","engInv","imgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge","fitRep"];
 let lidMode = "closed", dotMode = "fixed", dimMode = "int";
@@ -586,7 +607,7 @@ function getP() {
     lidOv: Math.max(0, n("lidOv")), engLabels: $("engLabels").checked, fitTest: $("fitTest").checked,
     notchD: Math.max(0, n("notchD")), knobD: Math.max(0, n("knobD")), cableD: Math.max(0, n("cableD")), baseD: Math.max(0, n("baseD")),
     spacing: Math.max(0, n("spacing")), labels: $("labels").checked, bedW: Math.max(50, n("bedW")), bedH: Math.max(50, n("bedH")),
-    glyphs: $("glyphs").value, text: $("text").value, font: $("font").value, imgInv: $("imgInv").checked, imgThr: Math.min(0.95, Math.max(0.05, n("imgThr"))), imgFit: $("imgFit").value,
+    glyphs: $("glyphs").value, text: $("text").value, qrText: $("qrText").value, font: $("font").value, imgInv: $("imgInv").checked, imgThr: Math.min(0.95, Math.max(0.05, n("imgThr"))), imgFit: $("imgFit").value,
     fade: $("fade").value, fadeAmt: Math.min(1, Math.max(0, n("fadeamt"))), wrap: $("wrap").checked, output: $("output").value, engInv: $("engInv").checked,
     slotLen: Math.max(1, n("slotlen")), orient: $("orient").value, amp: Math.max(0, n("amp")), waveLen: Math.max(2, n("wavelen")),
     rays: Math.min(120, Math.max(3, Math.round(n("rays")))), hub: Math.max(0, n("hub")), rot: n("rot"),
@@ -2707,6 +2728,391 @@ Object.assign(TILE, {
     return o; } }
 });
 
+/* ---------- pattern library, part 8: scenes, gears, puzzles, fractals, African prints ---------- */
+// ---- QR code encoder (byte mode, error correction level M, versions 1 to 10)
+const QR = (() => {
+  const ECC = [10, 16, 26, 18, 24, 16, 18, 22, 22, 26], BLK = [1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  const divisor = deg => { const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1; for (let i = 0; i < deg; i++) { for (let j = 0; j < deg; j++) { r[j] = mul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; };
+  const remainder = (data, dv) => { const r = dv.map(() => 0); for (const b of data) { const f = b ^ r.shift(); r.push(0); dv.forEach((c, i) => r[i] ^= mul(c, f)); } return r; };
+  const rawModules = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dataCap = v => Math.floor(rawModules(v) / 8) - ECC[v - 1] * BLK[v - 1];
+  const alignPos = v => { if (v === 1) return []; const n = Math.floor(v / 7) + 2, size = v * 4 + 17, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2, r = [6]; for (let p = size - 7; r.length < n; p -= step) r.splice(1, 0, p); return r; };
+  function encode(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let ver = 0;
+    for (let v = 1; v <= 10; v++) if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= dataCap(v) * 8) { ver = v; break; }
+    if (!ver) return null;
+    const bits = [], put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataCap(ver) * 8;
+    put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+    for (let p = 0xec; bits.length < cap; p ^= 0xec ^ 0x11) put(p, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+    // split into blocks, add error correction, interleave
+    const nb = BLK[ver - 1], ecl = ECC[ver - 1], raw = Math.floor(rawModules(ver) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb), dv = divisor(ecl), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const dat = data.slice(k, k + shortLen - ecl + (i < nShort ? 0 : 1)); k += dat.length;
+      const e = remainder(dat, dv); if (i < nShort) dat.push(0); blocks.push(dat.concat(e));
+    }
+    const cw = [];
+    for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - ecl || j >= nShort) cw.push(b[i]); });
+    // modules
+    const N = ver * 4 + 17, M = Array.from({ length: N }, () => new Array(N).fill(false)), F = Array.from({ length: N }, () => new Array(N).fill(false));
+    const set = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && y >= 0 && x < N && y < N) set(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(N - 4, 3); finder(3, N - 4);
+    const ap = alignPos(ver);
+    ap.forEach((a, i) => ap.forEach((b, j) => { if ((i === 0 && j === 0) || (i === 0 && j === ap.length - 1) || (i === ap.length - 1 && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+    const format = mask => {
+      const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, g(i));
+      set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(N - 1 - i, 8, g(i));
+      for (let i = 8; i < 15; i++) set(8, N - 15 + i, g(i));
+      set(8, N - 8, true);
+    };
+    format(0);
+    if (ver >= 7) { let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25); const b = (ver << 12) | r; for (let i = 0; i < 18; i++) { const d = ((b >>> i) & 1) === 1, a = N - 11 + i % 3, c = Math.floor(i / 3); set(a, c, d); set(c, a, d); } }
+    let bi = 0;
+    for (let right = N - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let v = 0; v < N; v++) for (let j = 0; j < 2; j++) {
+        const x = right - j, up = ((right + 1) & 2) === 0, y = up ? N - 1 - v : v;
+        if (!F[y][x] && bi < cw.length * 8) { M[y][x] = ((cw[bi >>> 3] >>> (7 - (bi & 7))) & 1) === 1; bi++; }
+      }
+    }
+    const masks = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const applyMask = m => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!F[y][x] && masks[m](x, y)) M[y][x] = !M[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      for (let k = 0; k < 2; k++) for (let a = 0; a < N; a++) { let run = 1; for (let b = 1; b < N; b++) { const c0 = k ? M[b - 1][a] : M[a][b - 1], c1 = k ? M[b][a] : M[a][b]; if (c0 === c1) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+      for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+      M.forEach(r => r.forEach(c => dark += c)); p += Math.floor(Math.abs(dark * 20 - N * N * 10) / (N * N)) * 10;
+      return p;
+    };
+    let best = 0, bp = Infinity;
+    for (let m = 0; m < 8; m++) { applyMask(m); format(m); const p = penalty(); if (p < bp) { bp = p; best = m; } applyMask(m); }
+    applyMask(best); format(best);
+    return M;
+  }
+  return { encode };
+})();
+
+// thick open path -> one closed polygon (mitred corners)
+function strokePoly(pts, hw) {
+  const n = pts.length; if (n < 2) return [];
+  const nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [-dy / L, dx / L]; };
+  const L = [], Rr = [];
+  for (let i = 0; i < n; i++) {
+    let nx, ny, k = 1;
+    if (i === 0) [nx, ny] = nrm(pts[0], pts[1]);
+    else if (i === n - 1) [nx, ny] = nrm(pts[n - 2], pts[n - 1]);
+    else {
+      const a = nrm(pts[i - 1], pts[i]), b = nrm(pts[i], pts[i + 1]);
+      nx = a[0] + b[0]; ny = a[1] + b[1]; const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m;
+      k = 1 / Math.max(0.35, nx * a[0] + ny * a[1]);
+    }
+    L.push([pts[i][0] + nx * hw * k, pts[i][1] + ny * hw * k]); Rr.push([pts[i][0] - nx * hw * k, pts[i][1] - ny * hw * k]);
+  }
+  return L.concat(Rr.reverse());
+}
+// stars and a moon in a strip of sky, keeping clear of the moon
+function skyGen(ctx, S, moon = true) {
+  const { c, w, rand } = ctx, o = [];
+  let m = null;
+  if (moon && S.h > c * 1.2) {
+    const r = Math.min(S.h * 0.32, c * 1.4); m = [S.x + S.w * (0.68 + rand() * 0.2), S.y + S.h * 0.45, r];
+    if (m[0] + r > S.x + S.w) m[0] = S.x + S.w - r;
+    // crescent: the moon minus an offset circle
+    const n = 48, pts = [];
+    for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + Math.PI * i / n; pts.push([m[0] + r * Math.cos(a), m[1] + r * Math.sin(a)]); }
+    for (let i = n; i >= 0; i--) { const a = -Math.PI / 2 + Math.PI * i / n; pts.push([m[0] + r * 0.35 * Math.cos(a), m[1] + r * Math.sin(a)]); }
+    o.push({ p: pts });
+  }
+  const stars = scatter(Object.assign({}, ctx, { Q: S }), c * 0.12, c * 0.32, 160);
+  stars.forEach(([x, y, r]) => {
+    if (m && Math.hypot(x - m[0], y - m[1]) < m[2] + r + w) return;
+    if (rand() < 0.5) o.push({ p: starP(x, y, r, r * 0.42, rand() < 0.7 ? 5 : 4, rand() * TAU) });
+    else o.push({ p: circ(x, y, Math.max(0.6, r * 0.45), 12) });
+  });
+  return o;
+}
+// midpoint-displacement ridge across a width
+function ridge(rand, n, rough) {
+  let h = [0.5, 0.5];
+  for (let k = 0, amp = 0.5; k < n; k++, amp *= rough) {
+    const nh = [];
+    for (let i = 0; i < h.length - 1; i++) nh.push(h[i], (h[i] + h[i + 1]) / 2 + (rand() - 0.5) * amp);
+    nh.push(h[h.length - 1]); h = nh;
+  }
+  // soften the sharpest notches so no thin slivers of material are left between peaks
+  for (let pass = 0; pass < 2; pass++) h = h.map((v, i) => i === 0 || i === h.length - 1 ? v : Math.max(v, (h[i - 1] + h[i + 1]) / 2 * 0.98 + v * 0.02));
+  const lo = Math.min(...h), hi = Math.max(...h);
+  return h.map(v => (v - lo) / (hi - lo || 1));
+}
+// gear outline with trapezoid teeth
+function gearP(x, y, r, a0, toothW) {
+  const n = Math.max(8, Math.min(48, Math.round(TAU * r / toothW))), d = Math.min(r * 0.22, toothW * 0.55), pts = [];
+  for (let i = 0; i < n; i++) {
+    const b = a0 + i * TAU / n, s = TAU / n;
+    [[0, r - d], [0.22, r - d], [0.36, r], [0.64, r], [0.78, r - d]].forEach(([f, rr]) => pts.push([x + rr * Math.cos(b + f * s), y + rr * Math.sin(b + f * s)]));
+  }
+  return pts;
+}
+// moon phase t in (0,1): 0.5 is full
+function moonP(x, y, r, t) {
+  const k = Math.cos(TAU * t), side = t < 0.5 ? 1 : -1, n = 40, pts = [];
+  for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + Math.PI * i / n; pts.push([x + side * r * Math.cos(a), y + r * Math.sin(a)]); }
+  for (let i = n; i >= 0; i--) { const a = -Math.PI / 2 + Math.PI * i / n; pts.push([x + side * r * k * Math.cos(a), y + r * Math.sin(a)]); }
+  return pts;
+}
+const hash3 = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+Object.assign(TILE, {
+  // ---- scenes for lanterns: silhouettes along the bottom, sky above
+  mountains: { cat: "Scenes & Silhouettes", name: "Mountain range", rand: true, noRot: true, gen: ctx => {
+    const { Q, c, rand } = ctx, o = [], h = ridge(rand, 6, 0.5), base = Q.y + Q.h, top = Q.y + Q.h * 0.4, lo = Q.y + Q.h * 0.78;
+    const pts = [[Q.x, base]];
+    h.forEach((v, i) => pts.push([Q.x + Q.w * i / (h.length - 1), lo - (lo - top) * v]));
+    pts.push([Q.x + Q.w, base]);
+    o.push({ p: pts, clip: false, r: 0 });
+    const peak = Math.min(...pts.map(p => p[1]));
+    o.push(...skyGen(ctx, { x: Q.x, y: Q.y, w: Q.w, h: Math.max(0, peak - Q.y - ctx.w * 1.5) }));
+    return o; } },
+  pineForest: { cat: "Scenes & Silhouettes", name: "Pine forest", rand: true, noRot: true, gen: ctx => {
+    const { Q, c, w, rand } = ctx, o = [], base = Q.y + Q.h; let x = Q.x, tallest = base;
+    while (x < Q.x + Q.w) {
+      const hh = Q.h * (0.32 + rand() * 0.4), ww = hh * (0.42 + rand() * 0.12);
+      if (x + ww > Q.x + Q.w + 1e-6) break;
+      o.push({ p: TREE.map(([u, v]) => [x + ww / 2 + u * ww / 1.6, base - hh / 2 + v * hh / 2]), clip: false, r: 0 });
+      tallest = Math.min(tallest, base - hh); x += ww + w * (1 + rand() * 0.6);
+    }
+    o.push(...skyGen(ctx, { x: Q.x, y: Q.y, w: Q.w, h: Math.max(0, tallest - Q.y - w * 1.5) }));
+    return o; } },
+  tableMountain: { cat: "Scenes & Silhouettes", name: "Table Mountain", rand: true, noRot: true, gen: ctx => {
+    const { Q, c, w } = ctx, o = [];
+    const prof = [[0, 0.1], [0.05, 0.22], [0.11, 0.5], [0.155, 0.78], [0.19, 0.62], [0.235, 0.7], [0.27, 0.82], [0.4, 0.83], [0.52, 0.82], [0.6, 0.83], [0.635, 0.74], [0.68, 0.52], [0.72, 0.44], [0.755, 0.47], [0.79, 0.6], [0.82, 0.69], [0.845, 0.66], [0.88, 0.48], [0.93, 0.36], [0.97, 0.33], [1, 0.27]];
+    const sea = Math.min(Q.h * 0.22, c * 2.2), base = Q.y + Q.h - sea, mh = Q.h * 0.62;
+    o.push({ p: [[Q.x, base], ...prof.map(([u, v]) => [Q.x + u * Q.w, base - v * mh]), [Q.x + Q.w, base]], clip: false, r: 0 });
+    // the sea: two wavy strips
+    o.push(...bands(Object.assign({}, ctx, { Q: { x: Q.x, y: base + w, w: Q.w, h: Q.y + Q.h - base - w }, c: Math.max(w * 2, (sea - w) / 2) }), sinW, Math.min(1.2, sea * 0.08), c * 2.2));
+    o.push(...skyGen(ctx, { x: Q.x, y: Q.y, w: Q.w, h: Math.max(0, base - 0.83 * mh - Q.y - w * 1.5) }));
+    return o; } },
+  savanna: { cat: "Scenes & Silhouettes", name: "Savanna sunset", rand: true, noRot: true, gen: ctx => {
+    const { Q, c, w, rand } = ctx, o = [], base = Q.y + Q.h;
+    // acacia trees standing on the bottom edge: a big one on the left, a smaller one on the right if there is room
+    const tree = (tx, th) => {
+      const cw = th * 1.25, ch = th * 0.2, tw = Math.max(w * 1.3, th * 0.06), ty = base - th;
+      const out = [[tx - tw / 2, base], [tx - tw / 2, ty + ch * 0.2], [tx - cw / 2, ty + ch * 0.2]];
+      for (let i = 0; i <= 30; i++) { const a = Math.PI + Math.PI * i / 30, bump = 1 + 0.12 * Math.sin(i * 1.7); out.push([tx + cw / 2 * Math.cos(a), ty + ch * 0.2 + ch * Math.sin(a) * bump]); }
+      out.push([tx + cw / 2, ty + ch * 0.2], [tx + tw / 2, ty + ch * 0.2], [tx + tw / 2, base]);
+      o.push({ p: out, clip: false, r: 0 });
+      return [tx - cw / 2, tx + cw / 2];
+    };
+    let th1 = Math.min(Q.h * 0.5, Q.w * 0.42 / 1.25), left = Q.x + w, right = Q.x + Q.w - w;
+    const [, e1] = tree(Q.x + th1 * 1.25 / 2 + rand() * Q.w * 0.04, th1); left = e1 + w;
+    const th2 = th1 * 0.62;
+    if (Q.x + Q.w - left > th2 * 1.25 * 2.2) { const [s2] = tree(Q.x + Q.w - th2 * 1.25 / 2 - rand() * Q.w * 0.04, th2); right = s2 - w; }
+    // striped setting sun in the space between them
+    const sr = Math.min((right - left) / 2 - w, Q.h * 0.3), sx = (left + right) / 2, sy = base - Q.h * 0.45;
+    let sunTop = base;
+    if (sr > c * 0.6) {
+      sunTop = sy - sr;
+      for (let k = 0, y = sy - sr; y < sy + sr; k++) {
+        const hgt = Math.max(1.6, sr * 0.22 - k * sr * 0.022), y2 = Math.min(sy + sr, y + hgt), pts = [];
+        for (let i = 0; i <= 24; i++) { const yy = y + (y2 - y) * i / 24, dx = Math.sqrt(Math.max(0, sr * sr - (yy - sy) ** 2)); pts.push([sx + dx, yy]); }
+        for (let i = 24; i >= 0; i--) { const yy = y + (y2 - y) * i / 24, dx = Math.sqrt(Math.max(0, sr * sr - (yy - sy) ** 2)); pts.push([sx - dx, yy]); }
+        if (y2 - y > 1.4 && Math.abs(area(pts)) > 2) o.push({ p: pts });
+        y = y2 + Math.max(w, sr * 0.06);
+      }
+    }
+    // a few birds above
+    const skyH = Math.min(sunTop, base - th1) - Q.y - w * 2;
+    if (skyH > c) scatter(Object.assign({}, ctx, { Q: { x: Q.x, y: Q.y, w: Q.w, h: skyH } }), c * 0.3, c * 0.5, 6).forEach(([x, y, r]) => {
+      const t = Math.max(w * 0.6, r * 0.22);
+      o.push({ p: [[x - r, y - r * 0.2], [x, y + r * 0.25], [x + r, y - r * 0.2], [x + r * 0.9, y - r * 0.2 + t], [x, y + r * 0.25 + t * 1.2], [x - r * 0.9, y - r * 0.2 + t]] });
+    });
+    return o; } },
+  seaside: { cat: "Scenes & Silhouettes", name: "Night sea", rand: true, noRot: true, gen: ctx => {
+    const { Q, c, w } = ctx, o = [], seaH = Q.h * 0.42, sea = { x: Q.x, y: Q.y + Q.h - seaH, w: Q.w, h: seaH };
+    o.push(...bands(Object.assign({}, ctx, { Q: sea, c: Math.max(w * 2, c * 0.8) }), sinW, c * 0.18, c * 2.6));
+    o.push(...skyGen(ctx, { x: Q.x, y: Q.y, w: Q.w, h: Q.h - seaH - w * 2 }));
+    return o; } },
+  // ---- mechanical and puzzles
+  gears: { cat: "Geometric & Abstract", name: "Gears", rand: true, gen: ctx => scatter(ctx, ctx.c * 0.55, ctx.c * 1.5).map(([x, y, r]) => ({ p: gearP(x, y, r, ctx.rand() * TAU, Math.max(ctx.c * 0.35, 3)), r: 0.3 })) },
+  gearTrain: { cat: "Geometric & Abstract", name: "Gear train", gen: ctx => {
+    const o = [], p = ctx.c * 2.2, r = p / 2 - ctx.w / 2;
+    lat(ctx, p, p * 0.87, p / 2, (x, y, i, j) => { if (r > 2) o.push({ p: gearP(x, y, r * ((i + j) % 2 ? 1 : 0.82), ((i + j) % 2) * 0.13, Math.max(ctx.c * 0.32, 2.6)), r: 0.3 }); });
+    return o; } },
+  jigsaw: { cat: "Geometric & Abstract", name: "Jigsaw puzzle", rand: true, gen: ctx => {
+    const o = [], s = ctx.c * 1.8, seed = ctx.P.seed || 1;
+    const knob = [[0.36, 0], [0.43, 0.06], [0.413, 0.11], [0.4, 0.16], [0.42, 0.21], [0.47, 0.25], [0.5, 0.26], [0.53, 0.25], [0.58, 0.21], [0.6, 0.16], [0.587, 0.11], [0.57, 0.06], [0.64, 0]];
+    // edge from A to B; the bump direction is fixed per edge so both pieces share it
+    const edge = (ax, ay, bx, by, sg) => { const dx = bx - ax, dy = by - ay, nx = -dy, ny = dx; return knob.map(([u, v]) => [ax + dx * u + nx * v * sg, ay + dy * u + ny * v * sg]); };
+    const sgn = (i, j, d) => hash3(i, j, d * 7 + seed) < 0.5 ? 1 : -1;
+    lat(ctx, s, s, 0, (x, y, i, j) => {
+      const x0 = x - s / 2, y0 = y - s / 2, x1 = x0 + s, y1 = y0 + s;
+      const top = edge(x0, y0, x1, y0, sgn(i, j, 0)), right = edge(x1, y0, x1, y1, sgn(i + 1, j, 1));
+      const bot = edge(x0, y1, x1, y1, sgn(i, j + 1, 0)).reverse(), left = edge(x0, y0, x0, y1, sgn(i, j, 1)).reverse();
+      o.push({ p: [[x0, y0], ...top, [x1, y0], ...right, [x1, y1], ...bot, [x0, y1], ...left], cell: true, convex: false });
+    });
+    return o; } },
+  // ---- fractals
+  dragonCurve: { cat: "Geometric & Abstract", name: "Dragon curve", noRot: true, centred: true, gen: ctx => {
+    const { Q, c, w, cx, cy } = ctx;
+    // turn sequence; corners are cut so the path never touches itself
+    let best = null;
+    for (let n = 4; n <= 13; n++) {
+      const turns = []; for (let i = 1; i < 1 << n; i++) turns.push(((i & -i) << 1 & i) ? -1 : 1);
+      let x = 0, y = 0, d = 0; const pts = [[0, 0]];
+      const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+      x += DX[d]; y += DY[d]; pts.push([x, y]);
+      for (const t of turns) { d = (d + t + 4) % 4; x += DX[d]; y += DY[d]; pts.push([x, y]); }
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+      const u = Math.min(Q.w / (bw + 1), Q.h / (bh + 1));
+      const hw = (0.42 * u - w) / 2;
+      if (hw < 0.6 || (best && u < c * 0.8)) break;
+      best = { pts, u, hw, mx: (Math.max(...xs) + Math.min(...xs)) / 2, my: (Math.max(...ys) + Math.min(...ys)) / 2 };
+    }
+    if (!best) return [];
+    const { pts, u, hw, mx, my } = best, path = [];
+    const P0 = p => [cx + (p[0] - mx) * u, cy + (p[1] - my) * u];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = P0(pts[i]), b = P0(pts[i + 1]);
+      const f0 = i === 0 ? 0 : 0.3, f1 = i === pts.length - 2 ? 1 : 0.7;
+      path.push([a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0], [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1]);
+    }
+    return [{ p: strokePoly(simplify(path, 1e-9), hw), r: 0 }]; } },
+  sierpinskiCarpet: { cat: "Squares & Checks", name: "Sierpinski carpet", gen: ctx => {
+    const o = [], { c, w } = ctx, T = c * 4.5;
+    lat(ctx, T, T, 0, (x, y) => {
+      const rec = (x0, y0, s, d) => {
+        const h = s / 3; if (h - w < 1.2 || d > 3) return;
+        o.push({ p: rectP(x0 + s / 2, y0 + s / 2, h - w * 0.4, h - w * 0.4), r: Math.min(0.6, (h - w) * 0.1) });
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i !== 1 || j !== 1) rec(x0 + i * h, y0 + j * h, h, d + 1);
+      };
+      rec(x - T / 2, y - T / 2, T, 0);
+    });
+    return o; } },
+  apollonian: { cat: "Circles & Dots", name: "Apollonian gasket", noRot: true, centred: true, gen: ctx => {
+    const { Q, c, w, cx, cy } = ctx, R0 = Math.min(Q.w, Q.h) / 2, rmin = Math.max(w * 0.7 + 0.6, c * 0.1), out = [];
+    // circles as [curvature, x, y]; the outer one has negative curvature
+    const C = (k, x, y) => ({ k, x, y });
+    const outer = C(-1 / R0, cx, cy), a = C(2 / R0, cx - R0 / 2, cy), b = C(2 / R0, cx + R0 / 2, cy), c1 = C(3 / R0, cx, cy - R0 * 2 / 3), c2 = C(3 / R0, cx, cy + R0 * 2 / 3);
+    const add = q => { const r = 1 / q.k - w / 2; if (r > 0.5) out.push({ p: circ(q.x, q.y, r) }); };
+    [a, b, c1, c2].forEach(add);
+    let n = 0;
+    const fill = (p, q, s, old) => {
+      if (n > 1400) return;
+      const k = 2 * (p.k + q.k + s.k) - old.k; if (1 / k < rmin) return;
+      const x = (2 * (p.k * p.x + q.k * q.x + s.k * s.x) - old.k * old.x) / k, y = (2 * (p.k * p.y + q.k * q.y + s.k * s.y) - old.k * old.y) / k;
+      const nw = C(k, x, y); add(nw); n++;
+      fill(p, q, nw, s); fill(p, s, nw, q); fill(q, s, nw, p);
+    };
+    // the six curved triangles between the first circles, each with the circle on its far side
+    [[outer, a, c1, b], [outer, a, c2, b], [outer, b, c1, a], [outer, b, c2, a], [a, b, c1, outer], [a, b, c2, outer]].forEach(([p, q, s, old]) => fill(p, q, s, old));
+    return out; } },
+  // ---- nature
+  ginkgo: { cat: "Floral & Leaves", name: "Ginkgo leaves", rand: true, gen: ctx => scatter(ctx, ctx.c * 0.7, ctx.c * 1.2).map(([x, y, r]) => {
+    const { w, rand } = ctx, a = rand() * TAU, L = r * 1.75, fan = [], sw = Math.max(w * 1.1, r * 0.1);
+    const R = L * 0.62, ap = [0, R * 0.12];
+    for (let i = 0; i <= 40; i++) {
+      const t = -1.1 + 2.2 * i / 40, notch = Math.abs(t) < 0.2 ? 0.72 + 1.4 * Math.abs(t) : 1, wav = 1 + 0.04 * Math.sin(i * 2.1);
+      fan.push([R * Math.sin(t) * notch * wav, ap[1] - R * Math.cos(t) * notch * wav]);
+    }
+    const pts = [[-sw / 2, L - R], [-sw / 2, ap[1]], ...fan, [sw / 2, ap[1]], [sw / 2, L - R]];
+    return { p: tr(pts.map(([u, v]) => [u, v - (L - R) / 2 + R * 0.2]), x, y, a) };
+  }) },
+  feathers: { cat: "Nature & Animals", name: "Feathers", rand: true, gen: ctx => {
+    const o = [], { w, rand } = ctx;
+    scatter(ctx, ctx.c * 0.8, ctx.c * 1.4).forEach(([x, y, r]) => {
+      const L = r * 1.9, H = r * 0.42, a = rand() * TAU, n = 18, bend = r * 0.12;
+      const spine = u => [-L / 2 + L * u, bend * Math.sin(Math.PI * u)];
+      [1, -1].forEach(sd => {
+        const pts = [], wid = sd > 0 ? H : H * 0.8;
+        for (let i = 0; i <= n; i++) { const u = 0.12 + 0.86 * i / n, [sx, sy] = spine(u); pts.push([sx, sy + sd * w * 0.6]); }
+        for (let i = n; i >= 0; i--) {
+          const u = 0.12 + 0.86 * i / n, [sx, sy] = spine(u), cut = 1;
+          pts.push([sx, sy + sd * (w * 0.6 + wid * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.05)), 0.7) * cut)]);
+        }
+        o.push({ p: tr(pts, x, y, a) });
+      });
+    });
+    return o; } },
+  dandelions: { cat: "Floral & Leaves", name: "Dandelion clocks", rand: true, gen: ctx => {
+    const o = [], { c, w, rand } = ctx;
+    scatter(ctx, c * 1.2, c * 2).forEach(([x, y, R]) => {
+      const Rh = R * 0.62, rd = Math.max(0.7, c * 0.09);
+      o.push({ p: circ(x, y - R * 0.3, Math.max(1, Rh * 0.16)) });
+      [[Rh, 1], [Rh * 0.62, 0.55]].forEach(([rr]) => {
+        const n = Math.max(6, Math.floor(TAU * rr / (2 * rd + w * 1.1)));
+        for (let i = 0; i < n; i++) { const t = i / n * TAU + rand() * 0.05; o.push({ p: circ(x + rr * Math.cos(t), y - R * 0.3 + rr * Math.sin(t), rd, 10) }); }
+      });
+      // stem
+      const st = [], s0 = Rh + rd + w * 1.2;
+      for (let i = 0; i <= 10; i++) { const u = i / 10; st.push([x + Math.sin(u * 1.6) * R * 0.12, y - R * 0.3 + s0 + u * (R * 1.25 - s0)]); }
+      o.push({ p: strokePoly(st, Math.max(w * 0.45, 0.6)), r: 0 });
+    });
+    return o; } },
+  fireflies: { cat: "Nature & Animals", name: "Fireflies", rand: true, noRot: true, gen: ctx => {
+    const { Q, c, rand } = ctx;
+    return scatter(ctx, c * 0.08, c * 0.3, 900).filter(([, y]) => rand() < 0.25 + 0.75 * (y - Q.y) / Q.h).map(([x, y, r]) => ({ p: circ(x, y, Math.max(0.6, r * 0.8), 14) })); } },
+  moonPhases: { cat: "Stars", name: "Moon phases", gen: ctx => {
+    const o = [], r = ctx.c * 0.75, p = 2 * r + Math.max(ctx.w * 1.6, r * 0.5);
+    lat(ctx, p, p, 0, (x, y, i, j) => { const t = (((i + j * 3) % 8) + 8) % 8 / 9 + 1 / 9; o.push({ p: moonP(x, y, r, t) }); });
+    return o; } },
+  // ---- African prints
+  shweshwe: { cat: "Cultural & Traditional", name: "Shweshwe print", gen: ctx => {
+    const o = [], { c, w } = ctx, rp = Math.max(0.9, c * 0.12), rc = Math.max(0.8, c * 0.09), d = rp + rc + w, p = 2 * (d + rp) + w * 1.6;
+    lat(ctx, p, p / 2, p / 2, (x, y, i, j) => {
+      if ((j & 1) === 0) {
+        o.push({ p: circ(x, y, rc, 12) });
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; o.push({ p: circ(x + d * Math.cos(a), y + d * Math.sin(a), rp, 12) }); }
+      } else {
+        const s = Math.max(1.2, (p / 2 - w * 2) * 0.55);
+        o.push({ p: rectP(x, y, s, s, Math.PI / 4), r: 0.2 });
+      }
+    });
+    return o; } },
+  mudcloth: { cat: "Cultural & Traditional", name: "Mudcloth (bogolan)", noRot: true, gen: ctx => {
+    const { Q, c, w } = ctx, o = [], rh = c * 1.1;
+    const rows = Math.floor((Q.h + w) / (rh + w)); if (rows < 1) return o;
+    const y0 = Q.y + (Q.h - (rows * rh + (rows - 1) * w)) / 2;
+    for (let r = 0; r < rows; r++) {
+      const top = y0 + r * (rh + w), mid = top + rh / 2, kind = r % 4;
+      if (kind === 0) {
+        const s = rh * 0.8, n = Math.floor(Q.w / (s + w * 1.5)), gx = (Q.w - n * s) / Math.max(1, n);
+        for (let i = 0; i < n; i++) o.push({ p: plusP(Q.x + gx / 2 + s / 2 + i * (s + gx), mid, s / 2, Math.max(w * 0.8, s * 0.24)), r: 0 });
+      } else if (kind === 1) {
+        const rr = rh * 0.18, n = Math.floor(Q.w / (2 * rr + w * 1.3)), gx = (Q.w - n * 2 * rr) / Math.max(1, n);
+        for (let i = 0; i < n; i++) o.push({ p: circ(Q.x + gx / 2 + rr + i * (2 * rr + gx), mid, rr, 14) });
+      } else if (kind === 2) {
+        const amp = rh * 0.3, th = Math.max(w * 0.8, rh * 0.2), lam = rh * 0.9, top2 = [], bot = [];
+        for (let x = Q.x; x <= Q.x + Q.w + 1e-6; x += lam / 2) { const k = Math.round((x - Q.x) / (lam / 2)) % 2 ? 1 : -1; top2.push([Math.min(x, Q.x + Q.w), mid + k * amp - th / 2]); bot.push([Math.min(x, Q.x + Q.w), mid + k * amp + th / 2]); }
+        if (top2[top2.length - 1][0] < Q.x + Q.w) { top2.push([Q.x + Q.w, top2[top2.length - 1][1]]); bot.push([Q.x + Q.w, bot[bot.length - 1][1]]); }
+        o.push({ p: top2.concat(bot.reverse()), clip: false, r: 0 });
+      } else {
+        const s = rh * 0.62, n = Math.floor(Q.w / (s * 1.42 + w * 1.4)), gx = (Q.w - n * s * 1.42) / Math.max(1, n);
+        for (let i = 0; i < n; i++) o.push({ p: rectP(Q.x + gx / 2 + s * 0.71 + i * (s * 1.42 + gx), mid, s, s, Math.PI / 4), r: 0 });
+      }
+    }
+    return o; } }
+});
+TILE.skyline.cat = "Scenes & Silhouettes";
+TILE.qr = { cat: "Image & Text", name: "QR code", noRot: true, centred: true, raw: ctx => {
+  const { Q, P } = ctx, M = QR.encode((P.qrText || "").trim() || "https://emeyedeejay.github.io/midjBoxGen/");
+  if (!M) return [];
+  const N = M.length, m = Math.min(Q.w, Q.h) / (N + 2), x0 = Q.x + (Q.w - N * m) / 2, y0 = Q.y + (Q.h - N * m) / 2, o = [];
+  // cut through: each dark square stands alone so nothing falls out; engraved: squares nearly touch
+  const gap = P.output === "cut" ? Math.min(Math.max(0.5, P.wall), m * 0.34) : m * 0.06, s = m - gap;
+  if (s < 0.6) return [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (M[y][x]) o.push({ p: rectP(x0 + (x + 0.5) * m, y0 + (y + 0.5) * m, s, s), r: 0, clip: false });
+  return o;
+} };
+
 // Greek key: meander passages, three grid rows per band
 function greekKeyHoles(R, P) {
   const Nx = Math.max(2, Math.round(R.w / P.cell)), Ny = Math.max(3, Math.round(R.h / P.cell)), links = [];
@@ -3375,7 +3781,7 @@ function update3D(G, P) { req3D();
 /* ---------- UI ---------- */
 let G = null, timer = null;
 // pattern settings can differ per panel: these controls belong to the pattern
-const PATFIELDS = ["glyphs", "pat", "layout", "cellMode", "repN", "fitRep", "cell", "jitter", "relax", "seed", "minarea", "order", "wall", "frame", "radius", "dots", "dotd", "dotmin", "dotmax", "dotedge", "slotlen", "orient", "amp", "wavelen", "rays", "hub", "rot", "text", "font", "imgInv", "imgThr", "imgFit", "fade", "fadeamt"];
+const PATFIELDS = ["glyphs", "pat", "layout", "cellMode", "repN", "fitRep", "cell", "jitter", "relax", "seed", "minarea", "order", "wall", "frame", "radius", "dots", "dotd", "dotmin", "dotmax", "dotedge", "slotlen", "orient", "amp", "wavelen", "rays", "hub", "rot", "text", "qrText", "font", "imgInv", "imgThr", "imgFit", "fade", "fadeamt"];
 const PANELS = ["front", "back", "left", "right", "top", "bottom"];
 let editing = "all", editDirty = false, patAll = null, overrides = {};
 function snapPat() {
@@ -3458,11 +3864,29 @@ function regenerate() {
   $("stats").innerHTML = [`<b>${G.faces.length}</b> parts`, `<b>${holes}</b> holes`, G.sheets > 1 ? `<b>${G.sheets}</b> sheets` : `sheet <b>${Math.ceil(G.sheetW)} × ${Math.ceil(G.sheetH)}</b> mm`, `cut <b>${(cut / 1000).toFixed(2)}</b> m`, `sheet use <b>${Math.round(G.faces.reduce((t, f) => t + holeInfo(f.outline).a, 0) / Math.max(1, G.sheetW * G.sheetH * (G.sheets || 1)) * 100)}%</b>`, `inside <b>${f3(P.W)} × ${f3(P.D)} × ${f3(P.H)}</b>`, `outside <b>${f3(P.W + P.addW)} × ${f3(P.D + P.addD)} × ${f3(P.H + P.addH)}</b>`].map(x => `<span class="chip">${x}</span>`).join("");
   syncPreset();
   patReadout(G, P);
+  secSummaries(P);
   startThinCheck(G);
   $("dimHint").textContent = P.dimMode === "ext"
     ? `Outside sizes of the finished box${P.lid === "lid" ? ", including the lid" : ""}. Inside space: ${f3(P.W)} × ${f3(P.D)} × ${f3(P.H)} mm (W × D × H).`
     : `Inside space of the box. Outside size: ${f3(P.W + P.addW)} × ${f3(P.D + P.addD)} × ${f3(P.H + P.addH)} mm (W × D × H)${P.lid === "lid" ? ", including the lid" : ""}.`;
   save();
+}
+// ---- short summaries shown on collapsed sections
+function secSummaries(P) {
+  const v = id => ($(id) || {}).value, sel = id => { const e = $(id); return e && e.selectedOptions && e.selectedOptions[0] ? e.selectedOptions[0].textContent : ""; };
+  const inc = P.inc || {}, nInc = ["front", "back", "left", "right", "bottom"].filter(k => inc[k]).length + (P.lid === "open" ? 0 : 1);
+  const map = {
+    "Box dimensions": `${v("w")}×${v("d")}×${v("h")} ${dimMode === "ext" ? "out" : "in"}`,
+    "Lid": { closed: "closed", open: "open top", lid: "lift-off lid" }[P.lid] || P.lid,
+    "Panels to include": `${nInc} panels`,
+    "Material": `${currentColour.name}, ${v("t")} mm`,
+    "Finger joints": `${v("fw")}× thick`,
+    "Fill pattern": $("patName") ? $("patName").textContent : "",
+    "Pattern output": sel("output"),
+    "Layout": `bed ${v("bedW")}×${v("bedH")}`,
+    "My designs": `${dsGet().length} saved`
+  };
+  document.querySelectorAll("aside .sec").forEach(d => { const t = d.querySelector(".ttl").textContent, el = d.querySelector(".sv"); if (el) el.textContent = map[t] || ""; });
 }
 // ---- pattern size readout: repeats on the front, open area, fitted size
 function patReadout(G, P) {
@@ -3489,7 +3913,8 @@ function startThinCheck(G0) {
   const tok = ++thinToken, lim = Math.max(0, parseFloat($("minBridge").value) || 0), el = $("thinWarn");
   G0.faces.forEach(f => f.thin = null);
   if (!lim) { el.className = "thinwarn"; el.textContent = ""; return; }
-  const faces = G0.faces.filter(f => f.patBox && f.holes.length > (f.structural || 0));
+  // engraved or scored patterns are not cut, so they cannot weaken the panel
+  const faces = $("output").value !== "cut" ? [] : G0.faces.filter(f => f.patBox && f.holes.length > (f.structural || 0));
   if (!faces.length) { el.className = "thinwarn"; el.textContent = ""; return; }
   el.className = "thinwarn busy"; el.textContent = "Checking for thin bridges…";
   const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
@@ -3522,6 +3947,7 @@ function geomKey(f) {
   add(f.outline); f.holes.forEach(add);
   return Math.round(h * 1000).toString(36) + ":" + f.holes.length;
 }
+const NB = [W => 1, W => W + 1, W => W, W => W - 1];
 function thinSpots(f, lim, cv, cx) {
   const px = Math.max(0.08, Math.sqrt(f.w * f.h / 700000)), pad = 2;
   const W = Math.ceil(f.w / px) + 2 * pad, H = Math.ceil(f.h / px) + 2 * pad;
@@ -3540,7 +3966,13 @@ function thinSpots(f, lim, cv, cx) {
   for (let y = Math.max(1, by0); y < Math.min(H - 1, by1); y++) for (let x = Math.max(1, bx0); x < Math.min(W - 1, bx1); x++) {
     const i = y * W + x, v = d[i];
     if (!v || v >= dLim || v < 3) continue;
-    if (v < d[i - 1] || v < d[i + 1] || v < d[i - W] || v < d[i + W] || v < d[i - W - 1] || v < d[i - W + 1] || v < d[i + W - 1] || v < d[i + W + 1]) continue;
+    // a neck: thinnest across (both sides closer to an edge) but not narrowing further along (so not the tip of a point)
+    let neck = false;
+    for (let q = 0; q < 4 && !neck; q++) {
+      const a = NB[q], b = NB[(q + 2) % 4];
+      neck = d[i + a(W)] <= v && d[i - a(W)] <= v && d[i + b(W)] >= v && d[i - b(W)] >= v;
+    }
+    if (!neck) continue;
     const X = (x - pad + 0.5) * px, Y = (y - pad + 0.5) * px, key = Math.floor(X / cell) + "," + Math.floor(Y / cell);
     if (!buckets.has(key)) buckets.set(key, [X, Y, v / 3 * px * 2]);
   }
@@ -3793,7 +4225,7 @@ document.addEventListener("keydown", e => {
     f: () => { if (!$("view2d").hidden) z2fit(); else if (T) { T.framed = false; if (G) update3D(G, getP()); } },
     l: () => { $("lantern").checked = !$("lantern").checked; $("lantern").dispatchEvent(new Event("change")); },
     s: () => $("dlSvg").click(),
-    "[": () => nudge("cell", -1), "]": () => nudge("cell", 1)
+    "[": () => nudge("cell", -1), "]": () => nudge("cell", 1), ",": () => patStep(-1), ".": () => patStep(1), r: () => { const e = CATALOGUE[Math.floor(Math.random() * CATALOGUE.length)]; choosePattern(e); toast(e.name); }
   }[k];
   if (act) { e.preventDefault(); act(); }
 });
@@ -3916,7 +4348,7 @@ setCustom();
 $("grain").addEventListener("change", () => { applyMaterial(); render2D(); });
 
 /* ---------- pattern catalogue and picker ---------- */
-const CATS = ["Image & Text", "Lines & Stripes", "Waves & Curves", "Chevron & Herringbone", "Circles & Dots", "Squares & Checks", "Triangles", "Diamonds & Rhombus", "Hexagons & Cubes", "Scales & Fans", "Crosses & Plus", "Stars", "Floral & Leaves", "Nature & Animals", "Cultural & Traditional", "Textile & Fabric", "Holiday & Seasonal", "Geometric & Abstract", "Optical Illusions", "Grunge & Organic", "Plain"];
+const CATS = ["Image & Text", "Lines & Stripes", "Waves & Curves", "Chevron & Herringbone", "Circles & Dots", "Squares & Checks", "Triangles", "Diamonds & Rhombus", "Hexagons & Cubes", "Scales & Fans", "Crosses & Plus", "Stars", "Floral & Leaves", "Nature & Animals", "Scenes & Silhouettes", "Cultural & Traditional", "Textile & Fabric", "Holiday & Seasonal", "Geometric & Abstract", "Optical Illusions", "Grunge & Organic", "Plain"];
 const CATALOGUE = [
   { key: "voronoi", cat: "Geometric & Abstract", name: "Voronoi cells", base: "voronoi", set: { layout: "random", relax: 2, dots: false } },
   { key: "delaunay", cat: "Geometric & Abstract", name: "Triangle network", base: "delaunay", set: { layout: "random", relax: 2, dots: true } },
@@ -4052,14 +4484,24 @@ function thumbSVG(entry, size = 56) {
 }
 const thumbCache = {};
 const thumbOf = e => thumbCache[e.key] || (thumbCache[e.key] = thumbSVG(e));
-function updatePatButton() {
+function updatePatButton() { setTimeout(() => { try { secSummaries(getP()); } catch (e) {} }, 0);
   const e = CATALOGUE.find(x => x.key === patPick) || CATALOGUE.find(x => x.base === $("pat").value) || CATALOGUE[0];
   $("patName").textContent = e.name;
   $("patThumb").innerHTML = thumbSVG(e, 26);
 }
+// step through the patterns in the same order as the picker
+function patStep(d) {
+  const list = CATS.flatMap(c => CATALOGUE.filter(e => e.cat === c)), i = list.findIndex(e => e.key === patPick);
+  choosePattern(list[((i < 0 ? 0 : i) + d + list.length) % list.length]);
+  toast(`${list[((i < 0 ? 0 : i) + d + list.length) % list.length].name}`);
+}
+let recents = [];
+try { recents = JSON.parse(localStorage.getItem("boxgen-recent") || "[]"); } catch (e) {}
 function choosePattern(e) {
   if (editing !== "all") editDirty = true;
   patPick = e.key;
+  recents = [e.key, ...recents.filter(k => k !== e.key)].slice(0, 12);
+  try { localStorage.setItem("boxgen-recent", JSON.stringify(recents)); } catch (x) {}
   $("pat").value = e.base;
   if (e.set) Object.entries(e.set).forEach(([k, v]) => { const el = $(k === "dotd" ? "dotd" : k); if (!el) return; if (el.type === "checkbox") el.checked = v; else el.value = v; });
   closePicker(); updatePatButton(); regenerate();
@@ -4078,6 +4520,8 @@ function renderPicker() {
   // thumbnails not drawn yet get a placeholder and are drawn as they scroll into view
   const tile = e => `<button class="pk-tile ${e.key === patPick ? "on" : ""}" data-k="${e.key}"><span class="fav ${favs.has(e.key) ? "on" : ""}" data-fav="${e.key}" title="Favourite">★</span>${thumbCache[e.key] || `<span class="th-ph" data-th="${e.key}"></span>`}<span>${e.name}</span></button>`;
   if (favs.size && (pkCat === "All" || pkCat === "★ Favourites") && !q) html += `<h3>★ Favourites</h3><div class="pk-tiles">` + CATALOGUE.filter(e => favs.has(e.key)).map(tile).join("") + "</div>";
+  const rec = recents.map(k => CATALOGUE.find(e => e.key === k)).filter(Boolean);
+  if (rec.length > 1 && pkCat === "All" && !q) html += `<h3>Recently used</h3><div class="pk-tiles">` + rec.map(tile).join("") + "</div>";
   if (pkCat !== "★ Favourites") CATS.forEach(c => {
     const items = list.filter(e => e.cat === c); if (!items.length) return;
     html += `<h3>${c}</h3><div class="pk-tiles">` + items.map(tile).join("") + "</div>";
@@ -4135,6 +4579,10 @@ $("pkSurprise").addEventListener("click", () => {
   choosePattern(e);
 });
 $("pkClose").addEventListener("click", closePicker);
+$("patPrev").addEventListener("click", () => patStep(-1));
+$("menuBtn").addEventListener("click", () => document.body.classList.add("menu-open"));
+document.addEventListener("click", e => { if (document.body.classList.contains("menu-open") && !e.target.closest("aside") && !e.target.closest("#menuBtn")) document.body.classList.remove("menu-open"); });
+$("patNext").addEventListener("click", () => patStep(1));
 $("picker").addEventListener("click", e => { if (e.target === $("picker")) closePicker(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
 $("pkSearch").addEventListener("input", () => { pkCat = "All"; renderPicker(); });
