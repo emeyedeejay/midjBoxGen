@@ -394,7 +394,8 @@
   <div class="hint" id="patHint"></div>
   <div id="commonPat">
     <div class="row"><label for="wall">Wall thickness</label><input id="wall" type="number" value="2.5" min="0.3" step="0.1"><span class="unit">mm</span></div>
-    <div class="row"><label for="minBridge">Warn if bridges under</label><input id="minBridge" type="number" value="2" min="0" step="0.25"><span class="unit">mm</span></div>
+    <div class="checks" style="grid-template-columns:1fr"><label><input type="checkbox" id="thinOn" checked> Check for fragile spots</label></div>
+    <div class="row" id="minBridgeRow"><label for="minBridge">Warn if bridges under</label><input id="minBridge" type="number" value="2" min="0" step="0.25"><span class="unit">mm</span></div>
     <div class="thinwarn" id="thinWarn"></div>
     <div class="row"><label for="frame">Frame width</label><input id="frame" type="number" value="5" min="0" step="0.5"><span class="unit">mm</span></div>
     <div class="row"><label for="radius">Corner radius</label><input id="radius" type="number" value="1.5" min="0" step="0.1"><span class="unit">mm</span></div>
@@ -595,7 +596,7 @@ const $ = id => document.getElementById(id);
 const DEFAULTS = {};
 const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge","customCol","customTex","qrText","labelText","labelFace","labelPos","labelFont","labelSize","labelMode"];
 const VIEWCHECKS = ["showGrid","showDims","spin","lantern","lanWalls","flicker"];
-const CHECKS = ["engLabels","fitTest","engInv","imgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge","fitRep","labelOn","labelClear"];
+const CHECKS = ["engLabels","fitTest","engInv","imgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge","fitRep","labelOn","labelClear","thinOn"];
 let lidMode = "closed", dotMode = "fixed", dimMode = "int";
 FIELDS.forEach(f => DEFAULTS[f] = $(f).value);
 CHECKS.forEach(f => DEFAULTS[f] = $(f).checked);
@@ -4157,7 +4158,9 @@ function patReadout(G, P) {
 // and flag the middle of any bridge thinner than the limit; also flag tiny holes
 let thinToken = 0;
 function startThinCheck(G0) {
-  const tok = ++thinToken, lim = Math.max(0, parseFloat($("minBridge").value) || 0), el = $("thinWarn");
+  const on = $("thinOn").checked;
+  $("minBridgeRow").style.opacity = on ? 1 : 0.4; $("minBridge").disabled = !on;
+  const tok = ++thinToken, lim = on ? Math.max(0, parseFloat($("minBridge").value) || 0) : 0, el = $("thinWarn");
   G0.faces.forEach(f => f.thin = null);
   if (!lim) { el.className = "thinwarn"; el.textContent = ""; return; }
   // engraved or scored patterns are not cut, so they cannot weaken the panel
