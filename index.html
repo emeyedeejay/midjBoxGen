@@ -257,8 +257,8 @@
       <option value="85,85,85,open">Tea-light holder</option>
     </select></div>
   <div class="seg" id="dimSeg">
-    <button data-v="int" class="on">Internal</button>
-    <button data-v="ext">External</button>
+    <button data-v="int">Internal</button>
+    <button data-v="ext" class="on">External</button>
   </div>
   <div class="row"><label for="w">Width</label><input id="w" type="number" value="100" min="10" step="1"><span class="unit">mm</span></div>
   <div class="row"><label for="d">Depth</label><input id="d" type="number" value="100" min="10" step="1"><span class="unit">mm</span></div>
@@ -300,7 +300,7 @@
       <option value="2,0.2,6">2 mm leather / card</option>
     </select></div>
   <div class="row"><label for="t">Thickness</label><input id="t" type="number" value="3" min="0.5" step="0.1"><span class="unit">mm</span></div>
-  <div class="row"><label for="kerf">Kerf</label><input id="kerf" type="number" value="0.1" min="0" step="0.01"><span class="unit">mm</span></div>
+  <div class="row"><label for="kerf">Kerf</label><input id="kerf" type="number" value="0.15" min="0" step="0.01"><span class="unit">mm</span></div>
   <div class="hint">Kerf is the laser's cut width. Outlines grow and holes shrink by half of it.</div>
   <div class="row" id="customRow" hidden><label for="customCol">Box colour</label><input id="customCol" type="color" value="#2f6db5" class="colpick"></div>
   <div class="row" id="customTexRow" hidden><label for="customTex">Finish</label>
@@ -597,10 +597,10 @@ const DEFAULTS = {};
 const FIELDS = ["w","d","h","t","kerf","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge","customCol","customTex","qrText","labelText","labelFace","labelPos","labelFont","labelSize","labelMode"];
 const VIEWCHECKS = ["showGrid","showDims","spin","lantern","lanWalls","flicker"];
 const CHECKS = ["engLabels","fitTest","engInv","imgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge","fitRep","labelOn","labelClear","thinOn"];
-let lidMode = "closed", dotMode = "fixed", dimMode = "int";
+let lidMode = "closed", dotMode = "fixed", dimMode = "ext";
 FIELDS.forEach(f => DEFAULTS[f] = $(f).value);
 CHECKS.forEach(f => DEFAULTS[f] = $(f).checked);
-DEFAULTS.lid = "closed"; DEFAULTS.dotMode = "fixed"; DEFAULTS.dimMode = "int";
+DEFAULTS.lid = "closed"; DEFAULTS.dotMode = "fixed"; DEFAULTS.dimMode = "ext"; DEFAULTS.mat = 3; // MDF
 VIEWCHECKS.forEach(f => DEFAULTS[f] = $(f).checked);
 
 /* ---------- settings ---------- */
@@ -3683,7 +3683,7 @@ function updateGrainRow() {
   document.getElementById("customRow").hidden = document.getElementById("customTexRow").hidden = !currentColour.custom;
   document.getElementById("grainRow").hidden = !has; document.getElementById("grainHint").hidden = !has;
 }
-let currentColour = PALETTE[0];
+let currentColour = PALETTE[3]; // MDF
 let T = null;
 function init3D() {
   const host = $("view3d");
@@ -4324,7 +4324,7 @@ function setDotMode(v) {
 document.querySelectorAll("#dotSeg button").forEach(b => b.addEventListener("click", () => { setDotMode(b.dataset.v); schedule(); }));
 document.querySelectorAll("aside input, aside select").forEach(el => { el.addEventListener("input", schedule); el.addEventListener("change", schedule); });
 $("dice").addEventListener("click", e => { e.preventDefault(); $("seed").value = Math.floor(Math.random() * 100000); schedule(); });
-$("reset").addEventListener("click", () => { load(DEFAULTS); setLid("closed"); setDotMode("fixed"); setDimMode("int"); patPick = "voronoi"; overrides = {}; editing = "all"; $("editPanel").value = "all"; patAll = null; regenerate(); updatePatButton(); });
+$("reset").addEventListener("click", () => { load(DEFAULTS); setLid("closed"); setDotMode("fixed"); setDimMode("ext"); patPick = "none"; overrides = {}; editing = "all"; $("editPanel").value = "all"; patAll = null; regenerate(); updatePatButton(); });
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
   $("view3d").hidden = b.dataset.tab !== "3d";
@@ -4418,7 +4418,7 @@ function plainLink(st) {
   const differs = (k, v) => v !== undefined && val(v) !== val(DEFAULTS[k]);
   out.push("pat=" + enc(st.patPick || st.pat));
   ["lid", "dimMode", "dotMode"].forEach(k => { if (differs(k, st[k])) out.push(k + "=" + enc(st[k])); });
-  if (st.mat > 0 && PALETTE[st.mat]) out.push("mat=" + matSlug(PALETTE[st.mat]));
+  if (st.mat !== DEFAULTS.mat && PALETTE[st.mat]) out.push("mat=" + matSlug(PALETTE[st.mat]));
   FIELDS.concat(CHECKS, VIEWCHECKS).forEach(k => { if (k !== "pat" && differs(k, st[k])) out.push(k + "=" + enc(val(st[k]))); });
   // panels with their own pattern: face.setting=value, plus the shared pattern as all.setting=value
   const ov = st.overrides || {};
@@ -4429,7 +4429,7 @@ function plainLink(st) {
   return out.join("&");
 }
 function readPlainLink(h) {
-  const st = Object.assign({}, DEFAULTS, { mat: 0 }), ov = {}, all = {};
+  const st = Object.assign({}, DEFAULTS), ov = {}, all = {};
   h.split("&").forEach(pair => {
     const i = pair.indexOf("="); if (i < 1) return;
     const k = dec(pair.slice(0, i)), raw = dec(pair.slice(i + 1)), dot = k.indexOf(".");
@@ -4638,7 +4638,7 @@ PALETTE.forEach((p, i) => {
   const b = document.createElement("button");
   b.innerHTML = p.custom ? `<i class="rainbow" id="customSw"></i>${p.name}` : `<i style="background:#${p.c.toString(16).padStart(6, "0")}"></i>${p.name}`;
   if (p.custom) b.title = "Pick any colour for the box";
-  if (i === 0) b.classList.add("on");
+  if (i === 3) b.classList.add("on");
   b.addEventListener("click", () => {
     if (p.custom && currentColour !== p) { setCustom(); setTimeout(() => $("customCol").showPicker ? $("customCol").showPicker() : $("customCol").click(), 0); }
     currentColour = p; pal.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
@@ -4763,10 +4763,10 @@ Object.entries(TILE).forEach(([k, d]) => CATALOGUE.push({ key: k, cat: d.cat, na
 CATALOGUE.sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || a.name.localeCompare(b.name));
 const SETMAP = { layout: "layout", cell: "cell", wall: "wall", relax: "relax", jitter: "jitter", radius: "radius", dots: "dots", dotd: "dotD", order: "order", rot: "rot", amp: "amp", wavelen: "waveLen", slotlen: "slotLen", rays: "rays", hub: "hub", minarea: "minArea", orient: "orient", glyphs: "glyphs" };
 const SCALED = ["cell", "wall", "radius", "dotd", "amp", "wavelen", "slotlen", "hub"];
-let patPick = "voronoi";
+let patPick = "none";
 [...new Set(CATALOGUE.map(e => e.base))].forEach(b => { const o = document.createElement("option"); o.value = b; o.textContent = b; $("pat").appendChild(o); });
-$("pat").value = "voronoi";
-DEFAULTS.pat = "voronoi";
+$("pat").value = "none";
+DEFAULTS.pat = "none";
 function loadImageFile(file) {
   const fr = new FileReader();
   fr.onload = () => {
