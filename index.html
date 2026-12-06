@@ -601,6 +601,7 @@ let lidMode = "closed", dotMode = "fixed", dimMode = "int";
 FIELDS.forEach(f => DEFAULTS[f] = $(f).value);
 CHECKS.forEach(f => DEFAULTS[f] = $(f).checked);
 DEFAULTS.lid = "closed"; DEFAULTS.dotMode = "fixed"; DEFAULTS.dimMode = "int";
+VIEWCHECKS.forEach(f => DEFAULTS[f] = $(f).checked);
 
 /* ---------- settings ---------- */
 function getP() {
@@ -4402,15 +4403,52 @@ async function unpackState(code) {
 }
 $("shareBtn").addEventListener("click", async () => {
   try {
-    const url = location.href.split("#")[0] + "#d=" + await packState(currentState());
+    const url = location.href.split("#")[0] + "#" + plainLink(currentState());
     try { await navigator.clipboard.writeText(url); toast("Share link copied to the clipboard"); }
     catch (e) { prompt("Copy this link:", url); }
   } catch (e) { toast("Could not make a share link: " + e.message); }
 });
+// ---- readable share links: only the settings that differ from a fresh page, as name=value pairs
+const BOOLS = new Set(CHECKS.concat(VIEWCHECKS));
+const matSlug = c => c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const enc = v => encodeURIComponent(v).replace(/%2F/g, "/").replace(/%3A/g, ":").replace(/%2C/g, ",").replace(/%20/g, "+").replace(/%23/g, "%23");
+const dec = v => decodeURIComponent(v.replace(/\+/g, " "));
+function plainLink(st) {
+  const out = [], val = v => typeof v === "boolean" ? (v ? "1" : "0") : String(v);
+  const differs = (k, v) => v !== undefined && val(v) !== val(DEFAULTS[k]);
+  out.push("pat=" + enc(st.patPick || st.pat));
+  ["lid", "dimMode", "dotMode"].forEach(k => { if (differs(k, st[k])) out.push(k + "=" + enc(st[k])); });
+  if (st.mat > 0 && PALETTE[st.mat]) out.push("mat=" + matSlug(PALETTE[st.mat]));
+  FIELDS.concat(CHECKS, VIEWCHECKS).forEach(k => { if (k !== "pat" && differs(k, st[k])) out.push(k + "=" + enc(val(st[k]))); });
+  // panels with their own pattern: face.setting=value, plus the shared pattern as all.setting=value
+  const ov = st.overrides || {};
+  if (Object.keys(ov).length) {
+    Object.entries(st.patAll || {}).forEach(([k, v]) => { if (differs(k, v) || k === "patPick") out.push("all." + k + "=" + enc(val(v))); });
+    Object.entries(ov).forEach(([face, o]) => Object.entries(o || {}).forEach(([k, v]) => out.push(face + "." + k + "=" + enc(val(v)))));
+  }
+  return out.join("&");
+}
+function readPlainLink(h) {
+  const st = Object.assign({}, DEFAULTS, { mat: 0 }), ov = {}, all = {};
+  h.split("&").forEach(pair => {
+    const i = pair.indexOf("="); if (i < 1) return;
+    const k = dec(pair.slice(0, i)), raw = dec(pair.slice(i + 1)), dot = k.indexOf(".");
+    const conv = key => BOOLS.has(key) ? raw === "1" || raw === "true" : raw;
+    if (dot > 0) { const grp = k.slice(0, dot), key = k.slice(dot + 1); if (grp === "all") all[key] = conv(key); else (ov[grp] = ov[grp] || {})[key] = conv(key); return; }
+    if (k === "mat") { const j = PALETTE.findIndex(c => matSlug(c) === raw); st.mat = j >= 0 ? j : +raw || 0; return; }
+    if (k === "pat") { st.patPick = raw; st.pat = (CATALOGUE.find(e => e.key === raw) || { base: raw }).base || raw; return; }
+    st[k] = conv(k);
+  });
+  if (Object.keys(ov).length) { st.overrides = ov; st.patAll = Object.assign({}, all); }
+  return st;
+}
 async function loadFromHash() {
-  const m = location.hash.match(/[#&]d=([A-Za-z0-9_-]+)/); if (!m) return;
-  try { applyState(await unpackState(m[1])); toast("Loaded the shared design"); history.replaceState(null, "", location.href.split("#")[0]); }
-  catch (e) { toast("That share link could not be read"); }
+  const h = location.hash.slice(1); if (!h || !h.includes("=")) return;
+  try {
+    const m = h.match(/(?:^|&)d=([A-Za-z0-9_-]+)$/);
+    applyState(m ? await unpackState(m[1]) : readPlainLink(h));
+    toast("Loaded the shared design"); history.replaceState(null, "", location.href.split("#")[0]);
+  } catch (e) { toast("That share link could not be read"); }
 }
 addEventListener("hashchange", loadFromHash);
 // ---- my designs
