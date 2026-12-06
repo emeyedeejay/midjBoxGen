@@ -2,6 +2,10 @@
 
 Minor version = new features, last number = fixes.
 
+## v1.30.0 (6 Dec 2026)
+
+- Place the parts at 0, 0 or at a set X and Y position in the SVG and DXF files
+
 ## v1.29.0 (6 Dec 2026)
 
 - Version number next to the title; click it for this list

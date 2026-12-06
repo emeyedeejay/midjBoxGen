@@ -8,6 +8,12 @@ Version numbers: the middle number goes up for new features and the last number 
 
 ---
 
+## v1.30.0 (6 December 2026): place the parts on the bed
+
+- New **Place the parts** setting in the Layout section: **At 0, 0** (the default) or **At a set position** with X and Y in millimetres.
+- In the SVG the position is measured from the top-left corner; in the DXF from the bottom-left, as each format expects. The page grows to fit, so the parts land exactly where you set them when the file is imported.
+- Applies to the single SVG, the DXF and the per-panel ZIP. Handy for lining a job up with a jig or a marked spot on the bed.
+
 ## v1.29.0 (6 December 2026): version numbers
 
 - The version now shows next to the boxGenerator title. Click it for a "What's new" list of every version.
