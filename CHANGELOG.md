@@ -4,7 +4,7 @@ Short list of every boxGenerator version. Details are in [RELEASE_NOTES.md](RELE
 
 ## Unreleased (on dev)
 
-- Bamboo uses a new bamboo-ply texture made for boxGenerator (seamless, no third-party licence)
+- Bamboo uses a new bamboo-ply texture made for boxGenerator from a text prompt (seamless, no third-party image)
 
 ## Released
 
