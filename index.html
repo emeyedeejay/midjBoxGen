@@ -114,6 +114,7 @@
   aside input[type=number], aside input[type=text], aside select { background:var(--s-field) !important; color:var(--s-field-ink) !important; border-color:var(--dline) !important; }
   aside input[type=number] { font-family:var(--mono); font-size:12.5px; text-align:right; }
   .row input[type=number]:has(+ .unit) { border-radius:7px 0 0 7px; }
+  .row input[type=range] + .unit { border-left:1px solid var(--dline); border-radius:7px; margin-left:8px; justify-content:flex-end; }
   aside select option { background:var(--s-field); color:var(--s-field-ink); }
   aside input[type=file] { color:var(--dmuted); }
   select.wide { width:176px; }
@@ -431,17 +432,17 @@
   <div class="row" id="customRow" hidden><label for="customCol">Box colour</label><input id="customCol" type="color" value="#2f6db5" class="colpick"></div>
   <div class="row" id="customTexRow" hidden><label for="customTex">Finish</label>
     <select id="customTex" class="wide"><option value="">Painted (smooth)</option><option value="wood">Stained wood (grain shows)</option><option value="bamboo">Stained bamboo</option></select></div>
-  <div class="row"><label for="matShade">Lighter / darker</label><input id="matShade" type="range" min="-50" max="60" step="5" value="0" style="flex:1"><span class="unit" id="matShadeVal" style="min-width:42px;text-align:right">0%</span></div>
+  <div class="row"><label for="matShade">Darker / lighter</label><input id="matShade" type="range" min="-50" max="60" step="5" value="0" style="flex:1"><span class="unit" id="matShadeVal" style="min-width:42px;text-align:right">0%</span></div>
   <div class="checks" style="grid-template-columns:1fr"><label title="Laser-cut edges usually come out dark brown or black; off shows them in the material colour"><input type="checkbox" id="edgeDark"> Show cut edges dark (charred)</label></div>
   <div class="row" title="How light or dark the cut edges (finger ends and the insides of holes) are drawn in 3D, compared with the faces. Double-click to reset."><label for="edgeShade">Cut edges</label><input id="edgeShade" type="range" min="-60" max="40" step="5" value="-12" style="flex:1"><span class="unit" id="edgeShadeVal" style="min-width:42px;text-align:right">-12%</span></div>
   <div class="row" id="grainRow"><label for="grain">Grain direction</label>
     <select id="grain" class="wide"><option value="h">Horizontal</option><option value="v">Vertical</option></select></div>
-  <div class="row" id="texScaleRow" title="Makes the wood or bamboo grain larger or smaller in the 3D view. Double-click to reset."><label for="texScale">Grain size</label><input id="texScale" type="range" min="25" max="400" step="5" value="100" style="flex:1"><span class="unit" id="texScaleVal" style="min-width:42px;text-align:right">100%</span></div>
-  <div class="hint" id="grainHint">Grain runs along the sheet's width (horizontal) or height (vertical). On the box, horizontal grain wraps around the sides and vertical grain runs up them. Place your sheet on the bed with its grain the same way.</div>
+  <div class="row" id="texScaleRow" title="Makes the wood or bamboo grain larger or smaller in the 3D view. Double-click to reset."><label for="texScale">Grain size</label><input id="texScale" type="range" min="1" max="500" step="1" value="100" style="flex:1"><span class="unit" id="texScaleVal" style="min-width:42px;text-align:right">100%</span></div>
 
   <h2>Finger joints</h2>
-  <div class="row"><label for="fw">Finger width</label><input id="fw" type="number" value="2" min="0.5" step="0.1"><span class="unit" title="Multiples of the material thickness">× thick</span></div>
-  <div class="row"><label for="fs">Finger spacing</label><input id="fs" type="number" value="1" min="0.5" step="0.1"><span class="unit" title="Multiples of the material thickness">× thick</span></div>
+  <div class="hint" style="margin:0 0 6px">Sizes are multiples of the material thickness.</div>
+  <div class="row"><label for="fw">Finger width</label><input id="fw" type="range" value="2" min="0.5" max="10" step="0.5" style="flex:1"><span class="unit" id="fwV" style="min-width:42px">2×</span></div>
+  <div class="row"><label for="fs">Finger spacing</label><input id="fs" type="range" value="1" min="0.5" max="10" step="0.5" style="flex:1"><span class="unit" id="fsV" style="min-width:42px">1×</span></div>
   <div class="hint" id="fingerHint"></div>
 
   <h2>Fill pattern</h2>
@@ -539,7 +540,7 @@
   <div class="hint" id="patHint"></div>
   <div id="commonPat">
     <div class="row"><label for="wall">Wall thickness</label><input id="wall" type="number" value="2.5" min="0.3" step="0.1"><span class="unit">mm</span></div>
-    <div class="row" id="minBridgeRow" title="Turn the check on or off with the Fragile spots switch above the cut layout"><label for="minBridge">Warn if bridges under</label><input id="minBridge" type="number" value="2" min="0" step="0.25"><span class="unit">mm</span></div>
+    <div class="row" id="minBridgeRow" title="Turn the check on or off with the Fragile spots switch above the cut layout"><label for="minBridge">Warn of bridges under</label><input id="minBridge" type="number" value="2" min="0" step="0.25"><span class="unit">mm</span></div>
     <div class="thinwarn" id="thinWarn"></div>
     <div class="row"><label for="frame">Frame width</label><input id="frame" type="number" value="5" min="0" step="0.5"><span class="unit">mm</span></div>
     <div class="row"><label for="radius">Corner radius</label><input id="radius" type="number" value="1.5" min="0" step="0.1"><span class="unit">mm</span></div>
@@ -747,6 +748,7 @@
       <label class="lp-row">Left ↔ right<input type="range" id="lanX" min="0" max="100" value="50"><span id="lanXV">50%</span></label>
       <label class="lp-row">Bottom ↕ top<input type="range" id="lanY" min="0" max="100" value="42"><span id="lanYV">42%</span></label>
       <label class="lp-row">Back ↔ front<input type="range" id="lanZ" min="0" max="100" value="50"><span id="lanZV">50%</span></label>
+      <label class="lp-row">Brightness<input type="range" id="lanPow" min="10" max="300" value="100"><span id="lanPowV">100%</span></label>
       <label class="lp-sw"><input type="checkbox" id="flicker"> Flicker like a candle</label>
       <label class="lp-row" id="flickRow">Flicker strength<input type="range" id="flickAmt" min="0" max="100" value="60"><span id="flickAmtV">60%</span></label>
       <label class="lp-sw"><input type="checkbox" id="lanWalls" checked> Walls round the box</label>
@@ -780,7 +782,7 @@
 const $ = id => document.getElementById(id);
 const APP_VERSION = "1.57.1";
 const DEFAULTS = {};
-const FIELDS = ["w","d","h","t","kerf","matShade","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","svgFit","svgScale","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","lidRaise","grain","lanX","lanY","lanZ","wallDist","flickAmt","minBridge","customCol","customTex","qrText","labelText","labelFace","labelPos","labelFont","labelSize","labelMode","posMode","posX","posY","lightMode","edgeShade","texScale","boxPos","bpX","bpY","mT","mL","mR","mB","pShape","pW","pH","pR","pCols","pRows","pJoint","dtW","dtD","dtA","dtPitch","dtFit","dtRound","pBorder","pStrip","pJoinPat","pSep"];
+const FIELDS = ["w","d","h","t","kerf","matShade","fw","fs","pat","layout","cellMode","repN","cell","jitter","relax","seed","minarea","order","wall","frame","radius","spacing","dotd","dotmin","dotmax","slotlen","orient","amp","wavelen","rays","hub","rot","view","hidden","text","font","imgThr","imgFit","svgFit","svgScale","fade","fadeamt","output","glyphs","bedW","bedH","divX","divZ","divH","notchD","knobD","cableD","baseD","cutSpeed","passes","matPrice","lidOv","lidRaise","grain","lanX","lanY","lanZ","lanPow","wallDist","flickAmt","minBridge","customCol","customTex","qrText","labelText","labelFace","labelPos","labelFont","labelSize","labelMode","posMode","posX","posY","lightMode","edgeShade","texScale","boxPos","bpX","bpY","mT","mL","mR","mB","pShape","pW","pH","pR","pCols","pRows","pJoint","dtW","dtD","dtA","dtPitch","dtFit","dtRound","pBorder","pStrip","pJoinPat","pSep"];
 const VIEWCHECKS = ["edgeDark","names3d","showGrid","showDims","showKerf","gridFront","spin","lantern","lanWalls","flicker","zipEach"];
 const CHECKS = ["engLabels","fitTest","engInv","imgInv","svgOuter","svgScore","svgInv","wrap","incF","incBk","incL","incR","incB","fF","fBk","fL","fR","fT","fB","labels","dots","dotedge","fitRep","labelOn","labelClear","thinOn","lidUp","pExplode"];
 let lidMode = "closed", dotMode = "fixed", dimMode = "ext", appMode = "box";
@@ -4265,7 +4267,7 @@ function makeGrainTexture(kind) {
 function updateGrainRow() {
   const has = !!currentColour.grain;
   document.getElementById("customRow").hidden = document.getElementById("customTexRow").hidden = !currentColour.custom;
-  document.getElementById("grainRow").hidden = !has; document.getElementById("grainHint").hidden = !has; document.getElementById("texScaleRow").hidden = !has && !currentColour.tex;
+  document.getElementById("grainRow").hidden = !has; document.getElementById("texScaleRow").hidden = !has && !currentColour.tex;
 }
 let currentColour = PALETTE[3]; // MDF
 let T = null;
@@ -4305,6 +4307,7 @@ function init3D() {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0x2a2f3a, roughness: 1 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.visible = false; scene.add(floor);
   const glow = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe2b0 })); glow.visible = false; scene.add(glow);
+  const wax = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24), new THREE.MeshStandardMaterial({ color: 0xf4ecdc, roughness: 0.6, emissive: 0xc89a60, emissiveIntensity: 0.55 })); wax.visible = false; scene.add(wax);
   // a room round the box for the lantern: four walls facing inwards, so a wall between the camera and the box is not drawn
   const walls = new THREE.Group(); walls.visible = false; scene.add(walls);
   const wallMat = new THREE.MeshStandardMaterial({ color: 0x3a3f4c, roughness: 0.95, side: THREE.FrontSide });
@@ -4323,7 +4326,7 @@ function init3D() {
   const flatSide = new THREE.MeshStandardMaterial({ color: 0x8a6a50, roughness: 0.95, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const sideMat = new THREE.MeshStandardMaterial({ color: 0x241a13, roughness: 0.95, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const scoreMat = new THREE.LineBasicMaterial({ color: 0x3b2a1a });
-  T = { dirty: 3, shadowDirty: true, hemi, sun, fill, key2, head, bounce, bulb, floor, glow, walls, renderer, scene, camera, controls, group, grid, dims, engrMat, engrEdge, scoreMat, material, sideMat, flatSide, occMat, lineMat, hidDash, hidPlain, framed: false };
+  T = { dirty: 3, shadowDirty: true, hemi, sun, fill, key2, head, bounce, bulb, floor, glow, wax, walls, renderer, scene, camera, controls, group, grid, dims, engrMat, engrEdge, scoreMat, material, sideMat, flatSide, occMat, lineMat, hidDash, hidPlain, framed: false };
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); req3D(); };
   controls.addEventListener("change", () => { T.dirty = Math.max(T.dirty, 1); });
   new ResizeObserver(resize).observe(host); resize();
@@ -4478,7 +4481,7 @@ function applyView() { req3D();
     T.hemi.groundColor.setHex(lan ? 0x8a8f99 : studio ? 0xc9ccd2 : 0xffffff);
     T.sun.intensity = studio ? 0.6 : cam ? 0.1 : 0; T.fill.intensity = lan ? 0.04 : studio ? 0.44 : 0;
     T.key2.intensity = studio ? 0.16 : 0; T.bounce.intensity = studio ? 0.42 : 0; T.head.intensity = cam ? 0.62 : 0;
-    T.bulb.intensity = lan ? 2.4 : 0; T.floor.visible = lan; T.glow.visible = lan; T.walls.visible = lan && $("lanWalls").checked;
+    T.bulb.intensity = lan ? lanI() : 0; T.floor.visible = lan; T.glow.visible = lan; if (T.wax) T.wax.visible = lan; T.walls.visible = lan && $("lanWalls").checked;
     $("lanPanel").hidden = !lan || $("view3d").hidden; $("wallDistRow").style.opacity = $("lanWalls").checked ? 1 : 0.4;
     $("flickRow").style.opacity = $("flicker").checked ? 1 : 0.4; T.bulb.color.setHex(0xffc27a); T.glow.material.color.setHex(0xffe2b0);
     placeLantern();
@@ -4507,7 +4510,7 @@ const FL = { on: false, a: 0, b: 0, c: 0, gust: 0, gustTo: 0, gustEnd: 0, last: 
 const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
 function candle(t) {
   const on = $("flicker").checked;
-  if (!on) { if (FL.on) { FL.on = false; T.bulb.intensity = 2.4; T.bulb.color.setHex(0xffc27a); T.glow.material.color.setHex(0xffe2b0); } FL.last = t; return; }
+  if (!on) { if (FL.on) { FL.on = false; T.bulb.intensity = lanI(); T.bulb.color.setHex(0xffc27a); T.glow.material.color.setHex(0xffe2b0); } FL.last = t; return; }
   FL.on = true;
   const dt = Math.min(0.05, Math.max(0.001, t - FL.last)); FL.last = t;
   const s = Math.min(100, Math.max(0, Number($("flickAmt").value) || 0)) / 100;
@@ -4521,7 +4524,7 @@ function candle(t) {
   }
   FL.gust += (FL.gustTo - FL.gust) * Math.min(1, dt * (FL.gustTo < FL.gust ? 14 : 3.5));
   const f = Math.min(1.35, Math.max(0.3, 1 + s * (FL.a + FL.b + FL.c) + s * FL.gust));
-  T.bulb.intensity = 2.4 * f;
+  T.bulb.intensity = lanI() * f;
   // dimmer flame is redder, brighter flame is yellower
   const k = Math.min(1, Math.max(0, (f - 0.3) / 1.05));
   T.bulb.color.setRGB(1, 0.58 + 0.24 * k, 0.28 + 0.26 * k);
@@ -4529,13 +4532,17 @@ function candle(t) {
   if (T.bulbBase) { T.bulb.position.copy(T.bulbBase); T.glow.position.copy(T.bulbBase); }
 }
 // light position inside the box (percent of the inside space) and the room walls
+const lanI = () => 2.4 * Math.max(0.1, Number(($("lanPow") || {}).value || 100) / 100);
+// candle: a small flame (the light) on a short wax candle standing below it
+function sizeFlame() { const r = T.glowR || 2; T.glow.scale.set(r * 0.38, r * 0.8, r * 0.38); T.wax.scale.set(r * 0.42, r * 1.8, r * 0.42); T.wax.position.copy(T.glow.position).add(new THREE.Vector3(0, -r * 0.75 - r * 0.9, 0)); T.wax.visible = T.glow.visible; }
 function placeLantern() { req3D();
   if (!T || !T.lanBox) return;
   const B = T.lanBox, pc = id => Math.min(100, Math.max(0, Number($(id).value) || 0)) / 100;
-  ["lanX", "lanY", "lanZ", "flickAmt"].forEach(id => $(id + "V").textContent = Math.round(pc(id) * 100) + "%");
+  ["lanX", "lanY", "lanZ", "lanPow", "flickAmt"].forEach(id => $(id + "V").textContent = Math.round(pc(id) * 100) + "%");
+  if ($("lanPowV")) $("lanPowV").textContent = $("lanPow").value + "%";
   const r = (T.glowR || 2) * 1.2, lerp = (a, b, f) => a + r + (b - a - 2 * r) * f;
-  T.bulb.position.set(lerp(B.xi0, B.xi1, pc("lanX")), lerp(B.yi0, B.yi1, pc("lanY")), lerp(B.zi0, B.zi1, pc("lanZ")));
-  T.glow.position.copy(T.bulb.position); T.bulbBase = T.bulb.position.clone(); T.glow.scale.setScalar(T.glowR || 2);
+  T.bulb.position.set(lerp(B.xi0, B.xi1, pc("lanX")), lerp(B.yi0 + r * 2.4, B.yi1, pc("lanY")), lerp(B.zi0, B.zi1, pc("lanZ")));
+  T.glow.position.copy(T.bulb.position); T.bulbBase = T.bulb.position.clone(); sizeFlame();
   const d = Math.max(5, Number($("wallDist").value) || 0), hx = B.hw + d, hz = B.hd + d, hh = Math.max(B.size * 2.5, B.h + d * 1.5);
   const [wb, wf, wl, wr] = T.walls.children;
   wb.scale.set(hx * 2, hh, 1); wb.position.set(0, hh / 2, -hz); wb.rotation.set(0, 0, 0);
@@ -4544,7 +4551,8 @@ function placeLantern() { req3D();
   wr.scale.set(hz * 2, hh, 1); wr.position.set(hx, hh / 2, 0); wr.rotation.set(0, -Math.PI / 2, 0);
   T.bulb.shadow.camera.far = Math.max(hx, hz, hh) * 4; T.bulb.shadow.camera.updateProjectionMatrix();
 }
-["lanX", "lanY", "lanZ", "wallDist", "flickAmt"].forEach(id => { $(id).addEventListener("input", placeLantern); $(id).addEventListener("change", save); });
+["lanX", "lanY", "lanZ", "lanPow", "wallDist", "flickAmt"].forEach(id => { $(id).addEventListener("input", placeLantern); $(id).addEventListener("change", save); });
+$("lanPow").addEventListener("input", () => { if (T && $("lantern").checked && !FL.on) T.bulb.intensity = lanI(); placeLantern(); }); $("lanPow").addEventListener("change", save);
 $("lanReset").addEventListener("click", () => { $("lanX").value = 50; $("lanY").value = 42; $("lanZ").value = 50; placeLantern(); save(); });
 let lastMouse = null;
 window.addEventListener("mousemove", e => {
@@ -4582,7 +4590,7 @@ function applyMaterial() { req3D();
   T.material.map = window.THREE && (currentColour.grain || currentColour.tex) ? makeGrainTexture(currentColour.tex || currentColour.grain) : null;
   if (T.material.map) {
     T.material.map.rotation = grainDir() === "v" ? Math.PI / 2 : 0;
-    const k = Math.max(0.25, Number(($("texScale") || {}).value || 100) / 100), tile = (T.material.map.baseTile || 160) * k;
+    const k = Math.max(0.01, Number(($("texScale") || {}).value || 100) / 100), tile = (T.material.map.baseTile || 160) * k;
     T.material.map.repeat.set(1 / tile, 1 / tile);
   }
   if ($("texScaleVal")) $("texScaleVal").textContent = (($("texScale") || {}).value || 100) + "%";
@@ -4772,7 +4780,7 @@ function update3D(G, P) { req3D();
   buildDims(x1 - x0, z1 - z0, topY - yb);
   T.controls.target.set(0, (topY - yb + (P.lidUp && P.lid !== "open" ? P.lidRaise : 0)) / 2, 0);
   // fixed-size bulb, set from the box size only (never from its current scale)
-  T.glowR = Math.max(2, Math.min(x1 - x0, z1 - z0) * 0.06); T.glow.scale.setScalar(T.glowR);
+  T.glowR = Math.max(2, Math.min(x1 - x0, z1 - z0) * 0.06); sizeFlame();
   // inside space in scene coordinates (the group is centred on the box and stands on the floor)
   const gx = T.group.position.x, gy = T.group.position.y, gz = T.group.position.z;
   T.lanBox = { xi0: (inc.left ? t : x0) + gx, xi1: (inc.right ? Wo - t : x1) + gx, yi0: t + gy, yi1: (P.lid === "open" ? Ho : Ho - t) + gy,
@@ -4798,7 +4806,7 @@ function panel3D(G, P) {
   buildGrid(Math.max(Wx, Hz), -Wx / 2, Hz / 2);
   buildDims(G.Wo, G.Do, t);
   T.controls.target.set(0, 0, 0);
-  T.glowR = 2; T.glow.scale.setScalar(2);
+  T.glowR = 2; sizeFlame();
   T.lanBox = { xi0: -Wx / 2, xi1: Wx / 2, yi0: 0, yi1: t, zi0: -Hz / 2, zi1: Hz / 2, hw: Wx / 2, hd: Hz / 2, h: t, size };
   T.floor.scale.set(size * 12, size * 12, 1); T.floor.position.y = -0.05;
   if (!T.framed || T.lastSize !== size) {
@@ -4939,7 +4947,8 @@ function regenerate() {
 // ---- short summaries shown on collapsed sections
 function secSummaries(P) {
   { const t = +P.t || 0, r = n => +(n * t).toFixed(2); // finger and gap sizes in mm, for the Finger joints hint
-    if ($("fingerHint")) $("fingerHint").textContent = t ? `With ${r(1)} mm material: fingers about ${r(+$("fw").value)} mm wide with ${r(+$("fs").value)} mm gaps, which the next panel's fingers fill. Both stretch a little so whole fingers fit each edge.` : ""; }
+    if ($("fwV")) { $("fwV").textContent = (+$("fw").value) + "×"; $("fsV").textContent = (+$("fs").value) + "×"; }
+    if ($("fingerHint")) $("fingerHint").textContent = t ? `With ${r(1)} mm material: fingers about ${r(+$("fw").value)} mm wide with ${r(+$("fs").value)} mm gaps. The exact sizes are adjusted slightly so every edge has a whole number of fingers.` : ""; }
   const v = id => ($(id) || {}).value, sel = id => { const e = $(id); return e && e.selectedOptions && e.selectedOptions[0] ? e.selectedOptions[0].textContent : ""; };
   const inc = P.inc || {}, nInc = ["front", "back", "left", "right", "bottom"].filter(k => inc[k]).length + (P.lid === "open" ? 0 : 1);
   const map = {
@@ -5672,7 +5681,7 @@ document.addEventListener("keydown", e => {
   e.preventDefault(); nudge(e.target.id, e.key === "ArrowUp" ? 1 : -1, 10);
 });
 document.querySelectorAll("aside .row").forEach(row => {
-  const lab = row.querySelector("label"), inp = row.querySelector('input[type="number"]');
+  const lab = row.querySelector("label"), inp = row.querySelector('input[type="number"], input[type="range"]');
   if (!lab || !inp || lab.contains(inp)) return;
   lab.classList.add("scrub"); lab.title = (lab.title ? lab.title + " • " : "") + "Drag left or right to change";
   let x0 = null, v0 = 0, moved = false;
