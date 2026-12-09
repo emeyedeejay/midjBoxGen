@@ -8,6 +8,46 @@ Version numbers: the middle number goes up for new features and the last number 
 
 ---
 
+## v2.0.0 (10 Dec 2026): Text on any panel, free 3D turning
+
+The first release from the new dev branch.
+
+### Text
+
+- **Add text, per panel.** "Engrave a name or label" is now **Add text**, in its own **Text** section after Extras. Each panel has its own switch, text (starting as the panel name), lettering, letter height, Clear pattern switch, choice of **Engrave**, **Score** or **Cut through**, and **Across** and **Up** sliders (0 to 100%, 50% is the middle).
+- Text switches are greyed out for panels that are not in the box, and come back when the panel does.
+- **True to the cut.** With Clear pattern off over a cut pattern, engraved and scored text only lands on material, and cut-through letters join the pattern holes they overlap into single holes, in 3D, the cut layout and the exports.
+- **Smoother lettering.** Text is traced at about three times the detail, so strokes and curves are no longer wavy.
+- Fixed: the middles of letters such as o, b and A were filled in on engraved text.
+- Fixed: some text could lose letters or vanish completely, because neighbouring points of an outline did not quite meet.
+
+### 3D view
+
+- **Free turning.** Drag to rotate turns over the top and underneath without stopping, carries on briefly when you let go, and side-to-side always stays level. The view cube and Home stand it upright again.
+- **Spin with mouse.** Turning it on captures the mouse with a dot in the middle of the view and the box still; the further you move from the middle, the faster it turns that way, like pushing it, including over the top. Esc lets go and it keeps spinning; click the view to steer again.
+- **Thin bridges.** A new menu next to Hidden lines: Off, Mark, or Mark with sizes. Markers and widths show in the 3D view and the cut layout, and the warning sits at the top left of the preview so the sidebar no longer jumps. Replaces the Fragile spots switch.
+- **Lantern.** Brightness slider; the glowing orb is about half its old size.
+
+### Materials and textures
+
+- New **birch ply**, **bamboo** and **MDF** textures, made for boxGenerator with Google Gemini (Nano Banana 3) from text prompts and blended to tile seamlessly. MDF also has a warmer, lighter colour.
+- The cut layout shows the same textures as the 3D view, at the same grain size.
+- **Darker / lighter** is named to match its direction; grain size runs from 1 to 500%.
+- **Edge darkness** replaces "Cut edges": higher means darker, default 10%, with a short explanation. Saved settings carry over.
+
+### Patterns
+
+- **Own file per panel.** Silhouette cut-out, Image halftone and SVG artwork: pick a panel at the top of Fill pattern, then load a file for just that panel; **Remove own** puts it back on the all-panels file.
+- Finger width and spacing are sliders in multiples of the material thickness.
+
+### Settings and layout
+
+- **Defaults.** Every setting saved with your defaults shows a faint ★, bright when yours differs from the built-in one. Click a ★ to make that setting's current value your default, or click a bright one to undo it.
+- Double-click a setting's name, slider or value to reset it to its default; drag a slider's name left or right to change it.
+- **Bed use** replaces "Sheet use" and now measures how much of the laser bed the parts cover; it used to read far too high.
+- Part spacing of 0 mm now packs parts edge to edge, even when side panels are left out.
+- Layout margins have one row each; divider height shows its full value; Extras hole sizes show plain "mm" and are described as diameters.
+
 ## v1.57.1 (9 Dec 2026): Bamboo and MDF textures
 
 - **Photographed bamboo texture removed.** Bamboo uses the drawn texture again.

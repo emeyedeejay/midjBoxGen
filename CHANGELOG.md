@@ -3,17 +3,12 @@
 Short list of every boxGenerator version. Details are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Unreleased (on dev)
-- Material: slider renamed "Darker / lighter" to match its direction; slider values now have a full border; grain blurb removed; grain size 1-500% in 1% steps.
-- Drag-to-change on labels now works for sliders too (Cut edges, Grain size and others).
-- Finger joints: width and spacing are sliders in multiples of thickness; clearer hint.
-- Lantern: brightness slider; the light is now a small candle.
-- "Warn of bridges under" wording.
-- Bamboo uses a new bamboo-ply texture made for boxGenerator from a text prompt (seamless, no third-party image)
-- Birch ply uses a new birch texture made the same way
-- Credits note that the bamboo and birch textures were generated with Google Gemini (Nano Banana 3)
+
+Nothing yet.
 
 ## Released
 
+- **v2.0.0** (10 Dec 2026): Text on any panel, free 3D turning, spin with mouse, thin bridges in 3D, new wood and MDF textures
 - **v1.57.1** (9 Dec 2026): Bamboo back to the drawn texture; new subtle MDF texture
 - **v1.57.0** (9 Dec 2026): Grain size slider for wood, bamboo and MDF textures
 - **v1.56.1** (9 Dec 2026): Seamless bamboo texture

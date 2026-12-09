@@ -108,7 +108,7 @@ These parts were written for boxGenerator and use no third-party code:
 
 ## Material textures
 
-The bamboo and birch ply textures used in the 3D view were generated for boxGenerator with Google Gemini (Nano Banana 3) from text prompts, with no source images. The wood, MDF and other textures are drawn in code by boxGenerator. They are covered by the same MIT Licence as the rest of boxGenerator.
+The bamboo, birch ply and MDF textures used in the 3D view and cut layout were generated for boxGenerator with Google Gemini (Nano Banana 3) from text prompts, with no source images. The wood and other textures are drawn in code by boxGenerator. They are covered by the same MIT Licence as the rest of boxGenerator.
 
 ## Trademarks
 
