@@ -5,6 +5,8 @@ Short list of every boxGenerator version. Details are in [RELEASE_NOTES.md](RELE
 ## Unreleased (on dev)
 
 - Bamboo uses a new bamboo-ply texture made for boxGenerator from a text prompt (seamless, no third-party image)
+- Birch ply uses a new birch texture made the same way
+- Credits note that the bamboo and birch textures were generated with Google Gemini (Nano Banana 3)
 
 ## Released
 
