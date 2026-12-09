@@ -8,7 +8,6 @@ Short list of every boxGenerator version. Details are in [RELEASE_NOTES.md](RELE
 - Finger joints: width and spacing are sliders in multiples of thickness; clearer hint.
 - Lantern: brightness slider; the light is now a small candle.
 - "Warn of bridges under" wording.
-
 - Bamboo uses a new bamboo-ply texture made for boxGenerator from a text prompt (seamless, no third-party image)
 - Birch ply uses a new birch texture made the same way
 - Credits note that the bamboo and birch textures were generated with Google Gemini (Nano Banana 3)
