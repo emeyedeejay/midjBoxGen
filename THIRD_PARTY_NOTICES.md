@@ -106,6 +106,10 @@ These parts were written for boxGenerator and use no third-party code:
 - Kerf offsetting for boxes, the dovetail joins, the SVG outline import, and the SVG and DXF export
 - Share-link compression, which uses the browser's built-in CompressionStream
 
+## Material textures
+
+The bamboo, birch ply and MDF textures used in the 3D view and cut layout were generated for boxGenerator with Google Gemini (Nano Banana 3) from text prompts, with no source images. The wood and other textures are drawn in code by boxGenerator. They are covered by the same MIT Licence as the rest of boxGenerator.
+
 ## Trademarks
 
 QR Code is a registered trademark of DENSO WAVE INCORPORATED.
