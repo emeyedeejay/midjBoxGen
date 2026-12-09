@@ -2,6 +2,12 @@
 
 Short list of every boxGenerator version. Details are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
+## Unreleased (on dev)
+
+- Bamboo uses a new bamboo-ply texture made for boxGenerator (seamless, no third-party licence)
+
+## Released
+
 - **v1.57.1** (9 Dec 2026): Bamboo back to the drawn texture; new subtle MDF texture
 - **v1.57.0** (9 Dec 2026): Grain size slider for wood, bamboo and MDF textures
 - **v1.56.1** (9 Dec 2026): Seamless bamboo texture
