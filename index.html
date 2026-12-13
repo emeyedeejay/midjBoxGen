@@ -350,7 +350,7 @@
       <path d="M6 17 h2.5 v4 H6 M6 25 h2.5 v4 H6 M38 17 h-2.5 v4 H38 M38 25 h-2.5 v4 H38" stroke-width="1.2"/>
       <circle cx="22" cy="13" r="2.2" fill="currentColor" stroke="none"/>
     </svg>
-    <div><h1>box<span>Generator</span> <button class="ver" id="verBadge" type="button" title="What's new">v2.0.0</button></h1><div class="byline">Inspired by the free-to-use box generator at <a href="https://www.mylasertools.com/box-generator" target="_blank" rel="noopener">MyLaserTools.com</a></div></div>
+    <div><h1>box<span>Generator</span> <button class="ver" id="verBadge" type="button" title="What's new">v2.0.1</button></h1><div class="byline">Inspired by the free-to-use box generator at <a href="https://www.mylasertools.com/box-generator" target="_blank" rel="noopener">MyLaserTools.com</a></div></div>
     <button class="sidetheme" id="sideThemeBtn" type="button" title="Controls panel: light or dark"></button>
   </div>
   <div class="sub">Finger-jointed laser boxes with hundreds of fill patterns. All sizes in mm.</div>
@@ -360,7 +360,7 @@
   <details class="guide"><summary>Quick start</summary>
     <ol>
       <li>Set the box size, choose internal or external measurements, and pick a lid style.</li>
-      <li>Enter your material thickness and kerf. Tick <b>Add a kerf fit test</b> under Layout and cut that first to check the joints.</li>
+      <li>Enter your material thickness and kerf (half the cut width). Tick <b>Add a kerf fit test</b> under Layout and cut that first to check the joints.</li>
       <li>Click the <b>Pattern</b> button to browse patterns (★ marks favourites, 🎲 picks one at random). Use the panel tabs under <b>Fill pattern</b> to give a panel its own design.</li>
       <li>Check the 3D view and the cut layout (the dashed outline is your laser bed), then download the SVG or DXF.</li>
       <li>Cut every panel with its outside facing up. Red is cut; blue is engrave or score.</li>
@@ -443,22 +443,22 @@
   <div class="row"><label for="matPreset">Material preset</label>
     <select id="matPreset" class="wide">
       <option value="">Custom</option>
-      <option value="3,0.15,0">3 mm birch plywood</option>
-      <option value="3,0.15,3">3 mm MDF</option>
-      <option value="3,0.12,5">3 mm clear acrylic</option>
-      <option value="3,0.12,4">3 mm black acrylic</option>
-      <option value="5,0.15,5">5 mm clear acrylic</option>
-      <option value="4,0.18,1">4 mm cherry plywood</option>
-      <option value="6,0.2,2">6 mm walnut plywood</option>
-      <option value="3,0.15,7">3 mm bamboo plywood</option>
-      <option value="5,0.18,7">5 mm bamboo plywood</option>
-      <option value="2,0.2,6">2 mm leather / card</option>
+      <option value="3,0.075,0">3 mm birch plywood</option>
+      <option value="3,0.075,3">3 mm MDF</option>
+      <option value="3,0.06,5">3 mm clear acrylic</option>
+      <option value="3,0.06,4">3 mm black acrylic</option>
+      <option value="5,0.075,5">5 mm clear acrylic</option>
+      <option value="4,0.09,1">4 mm cherry plywood</option>
+      <option value="6,0.1,2">6 mm walnut plywood</option>
+      <option value="3,0.075,7">3 mm bamboo plywood</option>
+      <option value="5,0.09,7">5 mm bamboo plywood</option>
+      <option value="2,0.1,6">2 mm leather / card</option>
       <optgroup label="My presets" id="myMatGroup" hidden></optgroup>
     </select></div>
   <div class="matbar"><button class="mini" id="matSave" type="button" title="Save the current thickness, kerf and material as a preset of your own">＋ Save as preset</button><button class="mini" id="matDel" type="button" title="Delete the selected preset of your own" disabled>Delete preset</button></div>
   <div class="row"><label for="t">Thickness</label><input id="t" type="number" value="3" min="0.5" step="0.1"><span class="unit">mm</span></div>
-  <div class="row"><label for="kerf">Kerf</label><input id="kerf" type="number" value="0.15" min="0" step="0.01"><span class="unit">mm</span></div>
-  <div class="hint">Kerf is the laser's cut width. Outlines grow and holes shrink by half of it.</div>
+  <div class="row"><label for="kerf">Kerf</label><input id="kerf" type="number" value="0.075" min="0" step="0.005"><span class="unit">mm</span></div>
+  <div class="hint">Kerf here is half the laser's cut width, the same figure as LightBurn's Kerf Offset. Outlines grow and holes shrink by it, so leave LightBurn's offset at 0 for these files.</div>
   <div class="row" id="customRow" hidden><label for="customCol">Box colour</label><input id="customCol" type="color" value="#2f6db5" class="colpick"></div>
   <div class="row" id="customTexRow" hidden><label for="customTex">Finish</label>
     <select id="customTex" class="wide"><option value="">Painted (smooth)</option><option value="wood">Stained wood (grain shows)</option><option value="bamboo">Stained bamboo</option></select></div>
@@ -778,7 +778,7 @@
       <label><input type="checkbox" id="showGrid" checked> Grid</label>
       <label><input type="checkbox" id="showDims" checked> Dimensions</label>
       <label id="gridFrontWrap" class="only2d" title="Draw the grid lines and ruler numbers over the parts instead of behind them" hidden><input type="checkbox" id="gridFront"> Grid in front</label>
-      <label id="kerfWrap" class="only2d" title="Shade the strip the laser burns away along each cut line, as wide as your kerf setting" hidden><input type="checkbox" id="showKerf" checked> Kerf</label>
+      <label id="kerfWrap" class="only2d" title="Shade the strip the laser burns away along each cut line, as wide as the full cut (twice your kerf setting)" hidden><input type="checkbox" id="showKerf" checked> Kerf</label>
       <label title="Show each panel's name in the bottom-left corner of its outside face"><input type="checkbox" id="names3d"> Panel names</label>
       <label title="From viewer: the light comes from where you are looking, so the side facing you is brightest. Flat: no shading, every face shows its plain colour with the cut edges a shade darker.">Lighting <select id="lightMode"><option value="viewer" selected>From viewer</option><option value="flat">Flat</option></select></label>
       <label id="lanWrap" title="A warm light inside the box, casting the pattern onto the floor"><input type="checkbox" id="lantern"> Lantern light</label>
@@ -830,7 +830,7 @@
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.0.1";
 // the badge by the title always shows this version
 document.addEventListener("DOMContentLoaded", () => { const b = document.getElementById("verBadge"); if (b) b.textContent = "v" + APP_VERSION; });
 const DEFAULTS = {};
@@ -850,7 +850,7 @@ const LABS = (() => {
 })();
 FIELDS.forEach(f => DEFAULTS[f] = $(f).value);
 CHECKS.forEach(f => DEFAULTS[f] = $(f).checked);
-DEFAULTS.lid = "closed"; DEFAULTS.dotMode = "fixed"; DEFAULTS.dimMode = "ext"; DEFAULTS.mode = "box"; DEFAULTS.mat = 3; // MDF
+DEFAULTS.kerfHalf = 1; DEFAULTS.lid = "closed"; DEFAULTS.dotMode = "fixed"; DEFAULTS.dimMode = "ext"; DEFAULTS.mode = "box"; DEFAULTS.mat = 3; // MDF
 VIEWCHECKS.forEach(f => DEFAULTS[f] = $(f).checked);
 
 /* ---------- settings ---------- */
@@ -858,7 +858,7 @@ function getP() {
   const n = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
   const P = {
     W: Math.max(5, n("w")), D: Math.max(5, n("d")), H: Math.max(5, n("h")),
-    t: Math.max(0.3, n("t")), kerf: Math.max(0, n("kerf")),
+    t: Math.max(0.3, n("t")), kerf: 2 * Math.max(0, n("kerf")),
     fw: Math.max(0.3, n("fw")), fs: Math.max(0.3, n("fs")), lid: lidMode,
     pat: $("pat").value, layout: $("layout").value,
     cell: Math.max(1, n("cell")), jitter: Math.min(1, Math.max(0, n("jitter"))),
@@ -910,6 +910,7 @@ function stepHistory(d) {
 function save() {
   try {
     const s = { mat: PALETTE.indexOf(currentColour), lid: lidMode, mode: appMode, pSvg: PANEL_SVG.loops ? PANEL_SVG : undefined, pArt: SVGART.loops ? SVGART : undefined, pArtP: Object.keys(SVGART_P).length ? SVGART_P : undefined, dotMode, dimMode, patPick, overrides, patAll: editing === "all" ? snapPat() : patAll };
+    s.kerfHalf = 1;
     FIELDS.forEach(f => s[f] = $(f).value); CHECKS.concat(VIEWCHECKS).forEach(f => s[f] = $(f).checked);
     const js = JSON.stringify(s);
     localStorage.setItem("boxgen-voronoi", js);
@@ -917,8 +918,17 @@ function save() {
     updateUndo();
   } catch (e) {}
 }
+// settings saved before the Kerf box took half the cut width hold the full width
+const halfOf = v => v === undefined || v === "" || !isFinite(Number(v)) ? v : String(+(Number(v) / 2).toFixed(4));
+function halfKerf(s) {
+  if (!s || s.kerfHalf) return s;
+  const o = Object.assign({}, s, { kerfHalf: 1 });
+  ["kerf"].forEach(k => { if (o[k] !== undefined) o[k] = halfOf(o[k]); });
+  return o;
+}
 function load(s) {
   if (!s) return;
+  s = halfKerf(s);
   // older saves stored "edgeShade" (negative = darker); it is now "edgeDarkness" (positive = darker)
   if (s.labelText !== undefined && s.ltF === undefined) { s = Object.assign({}, s); const own = String(s.labelText).trim(); [["F", "Front"], ["Bk", "Back"], ["L", "Left"], ["R", "Right"], ["T", "Top"], ["B", "Bottom"]].forEach(([c, n]) => s["lt" + c] = own && own !== "My box" ? own : n); }
   if (s.labelClear !== undefined && s.lcF === undefined) { s = Object.assign({}, s); ["F", "Bk", "L", "R", "T", "B"].forEach(c => s["lc" + c] = !!s.labelClear); }
@@ -5561,7 +5571,7 @@ $("thinShow").addEventListener("change", schedule); // lives in the preview's to
 $("dice").addEventListener("click", e => { e.preventDefault(); $("seed").value = Math.floor(Math.random() * 100000); schedule(null, true); });
 // your own defaults: everything set at the time, used by Reset (share links still compare with the built-in defaults)
 const MYDEF = "boxgen-mydefaults";
-const myDefaults = () => { try { return JSON.parse(localStorage.getItem(MYDEF) || "null"); } catch (e) { return null; } };
+const myDefaults = () => { try { return halfKerf(JSON.parse(localStorage.getItem(MYDEF) || "null")); } catch (e) { return null; } };
 function factoryReset() { load(DEFAULTS); setLid("closed"); setDotMode("fixed"); setDimMode("ext"); patPick = "none"; overrides = {}; editing = "all"; $("editPanel").value = "all"; patAll = null; regenerate(); updatePatButton(); }
 function myDefHint() {
   const d = myDefaults();
@@ -5760,6 +5770,7 @@ applyTheme(); applySideTheme();
 
 // ---- version and change log (newest first). Minor version = new features, last number = fixes.
 const CHANGELOG = [
+  ["2.0.1", "13 Dec 2026", ["Kerf now means half the cut width, as LightBurn's Kerf Offset does; your saved settings are converted so they cut as before"]],
   ["2.0.0", "10 Dec 2026", ["Text on any panel, free 3D turning, spin with mouse, thin bridges in 3D, new wood textures"]],
   ["1.57.1", "9 Dec 2026", ["Bamboo back to the drawn texture; new subtle MDF texture"]],
   ["1.57.0", "9 Dec 2026", ["Grain size slider for wood, bamboo and MDF textures"]],
@@ -5887,7 +5898,7 @@ function plainLink(st) {
   out.push("pat=" + enc(st.patPick || st.pat));
   ["mode", "lid", "dimMode", "dotMode"].forEach(k => { if (differs(k, st[k])) out.push(k + "=" + enc(st[k])); });
   if (st.mat !== DEFAULTS.mat && PALETTE[st.mat]) out.push("mat=" + matSlug(PALETTE[st.mat]));
-  FIELDS.concat(CHECKS, VIEWCHECKS).forEach(k => { if (k !== "pat" && differs(k, st[k])) out.push(k + "=" + enc(val(st[k]))); });
+  FIELDS.concat(CHECKS, VIEWCHECKS).forEach(k => { if (k !== "pat" && differs(k, st[k])) out.push(({ kerf: "kh" }[k] || k) + "=" + enc(val(st[k]))); });
   // panels with their own pattern: face.setting=value, plus the shared pattern as all.setting=value
   const ov = st.overrides || {};
   if (Object.keys(ov).length) {
@@ -5905,7 +5916,8 @@ function readPlainLink(h) {
     if (dot > 0) { const grp = k.slice(0, dot), key = k.slice(dot + 1); if (grp === "all") all[key] = conv(key); else (ov[grp] = ov[grp] || {})[key] = conv(key); return; }
     if (k === "mat") { const j = PALETTE.findIndex(c => matSlug(c) === raw); st.mat = j >= 0 ? j : +raw || 0; return; }
     if (k === "pat") { st.patPick = raw; st.pat = (CATALOGUE.find(e => e.key === raw) || { base: raw }).base || raw; return; }
-    st[k] = conv(k);
+    if (k === "kh") { st.kerf = raw; return; }
+    st[k] = k === "kerf" ? halfOf(raw) : conv(k);
   });
   if (Object.keys(ov).length) { st.overrides = ov; st.patAll = Object.assign({}, all); }
   return st;
@@ -6109,7 +6121,11 @@ $("sizePreset").addEventListener("change", () => {
 });
 // your own material presets: thickness, kerf, material swatch (and custom colour), kept in this browser
 const MATKEY = "boxgen-matpresets";
-const myMats = () => { try { return JSON.parse(localStorage.getItem(MATKEY) || "[]"); } catch (e) { return []; } };
+const myMats = () => { try { return JSON.parse(localStorage.getItem(MATKEY) || "[]").map(m => {
+  if (m.kh) return m;
+  const k = Number(halfOf(m.k));
+  return Object.assign({}, m, { k, kh: 1, name: String(m.name).replace(`, kerf ${m.k}`, `, kerf ${k}`) });
+}); } catch (e) { return []; } };
 function renderMyMats() {
   const g = $("myMatGroup"), list = myMats();
   g.innerHTML = list.map((m, i) => `<option value="my:${i}">${m.name.replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;")}</option>`).join("");
@@ -6120,7 +6136,7 @@ $("matSave").addEventListener("click", () => {
   const name = prompt("Name for this material preset:", `${t} mm ${currentColour.name}, kerf ${k}`);
   if (!name || !name.trim()) return;
   const list = myMats().filter(m => m.name !== name.trim());
-  list.push({ name: name.trim(), t, k, c, col: $("customCol").value, tex: $("customTex").value });
+  list.push({ name: name.trim(), t, k, kh: 1, c, col: $("customCol").value, tex: $("customTex").value });
   try { localStorage.setItem(MATKEY, JSON.stringify(list)); } catch (e) { toast("Could not save the preset"); return; }
   renderMyMats(); syncPreset(); toast(`Saved material preset "${name.trim()}"`);
 });

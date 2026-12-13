@@ -8,6 +8,16 @@ Version numbers: the middle number goes up for new features and the last number 
 
 ---
 
+## v2.0.1 (13 Dec 2026): Kerf is now half the cut width
+
+A fix for the way the Kerf box was read.
+
+- **Kerf now takes half the cut width**, the same figure as LightBurn's Kerf Offset and most other laser software. Before, the box held the full width and the app took half of it for each edge, which made it easy to enter twice the value you meant and get loose joints. Outlines grow and holes shrink by the figure you enter, so leave LightBurn's own offset at 0 for these files.
+- **Your settings still cut the same.** Saved settings, your own defaults, saved material presets and older share links are converted once on load (halved), so an old design opens with the new, smaller number and produces the same cut. New share links use new names, so older links keep working.
+- **Built-in materials** show the new figures (3 mm MDF is now 0.075 instead of 0.15).
+- The shaded kerf strip in the cut layout is still the full width of the cut (twice your kerf setting).
+- The cut files are unchanged for the same material and settings.
+
 ## v2.0.0 (10 Dec 2026): Text on any panel, free 3D turning
 
 The first release from the new dev branch.
